@@ -30,6 +30,8 @@ Mở **Model review** ở thanh bên hoặc bấm **Đổi model** trong bàn re
 
 **Review bằng AI** tự áp dụng hướng dẫn **Game Art Director** có sẵn trong Art Studio. Hệ thống ưu tiên loại của vùng đang chọn, dùng loại của toàn ảnh khi không có vùng đã phân loại và giới hạn góp ý theo tiêu chí được chọn. Cả Codex cá nhân và OpenAI API đều dùng cùng hướng dẫn.
 
+**Review Game Icon** tự áp dụng cho loại **Icon**, kể cả vùng icon trong một ảnh UI. Với một ảnh mới, AI vẫn review dáng, mảng sáng tối và chi tiết nhận diện khi chưa có mẫu duyệt. Khi chọn **Nhận diện icon ở kích thước game** cho icon rời, AI xem ảnh ở cỡ đã khai báo hoặc mô phỏng trong ô 40 px. Mẫu icon đã duyệt, nếu được dùng trong lần review đó, có bản xem thử cùng cỡ. Hướng dẫn này cũng tham gia luân phiên khi chấm so sánh icon.
+
 - **Game Visuals** bổ sung kiểm tra độ rõ ở kích thước game, tương phản và các dấu hiệu trạng thái ngoài màu ở các tiêu chí liên quan. [Nguồn Game Visuals](https://github.com/myshenoy/skills-open-source/blob/main/game-visuals/SKILL.md)
 - **Art Director và quay phim game** bổ sung góc nhìn, điểm nhìn hoặc ánh sáng theo tiêu chí khi tên, màn hoặc mục đích của ảnh cảnh được ghi là cutscene hay cinematic. [Nguồn Art Director](https://github.com/stefanoferrao/art-director-skill/blob/main/art-director/SKILL.md)
 - **Critique Composition** bổ sung kiểm tra cân bằng, khoảng trống, nhịp lặp và cách nhóm nội dung khi review bố cục. [Nguồn Critique Composition](https://github.com/Owl-Listener/designer-skills/blob/main/visual-critique/skills/critique-composition/SKILL.md)
@@ -69,7 +71,7 @@ Giao diện hiện “AI đã cấu hình” khi có key. Quyền model, hạn m
 | Rà UI/UX mặc định | `design-review`, `critique-composition`, `break-ui`, `fix-layout-shift`, `learn-taste` | Rà luồng và bố cục, thử dữ liệu dài hoặc trống, kiểm tra nhảy bố cục và ghi nhận quy ước đã được xác nhận. |
 | Chuyển động web | `animate`, `animation-performance`, `animation-vocabulary`, `choreograph`, `find-animation-opportunities`, `improve-animations`, `remove-animations`, `review-animations` | Thiết kế, gọi tên, phối hợp, đo và tiết chế chuyển động. Giữ các màn nhiều chữ ổn định để đọc. |
 | Công cụ hỗ trợ thiết kế | `ask-emil`, `ask-sonner` | Chọn đúng skill của Emil. Tra cứu Sonner khi làm với thư viện thông báo đó. |
-| Review và sản xuất game art | `game-art-director`, `art-director-cinematography`, `game-visuals`, `art-evaluation-rubric`, `game-image-generation-rules` | Rà chất lượng art game, tính dễ đọc, shot và ánh sáng, chấm điểm và kiểm tra asset đầu ra. `critique-composition` cũng áp dụng khi review bố cục game. |
+| Review và sản xuất game art | `game-art-director`, `art-director-cinematography`, `game-visuals`, `art-evaluation-rubric`, `game-image-generation-rules`, `review-game-icon` | Rà chất lượng art game, nhận diện icon, shot và ánh sáng, chấm điểm và kiểm tra asset đầu ra. `critique-composition` cũng áp dụng khi review bố cục game. |
 | Ứng dụng native | `animate-expo`, `write-swift` | Chuyển động React Native/Expo hoặc viết Swift khi dự án có ứng dụng native. |
 
 Mỗi lần thêm, sửa hoặc rà giao diện, áp dụng cả năm skill rà UI/UX cho màn và luồng liên quan theo [quy trình mặc định](AGENTS.md). Luồng thao tác, bố cục và phản hồi thiết kế được rà trực tiếp trên desktop và mobile.

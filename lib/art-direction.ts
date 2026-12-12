@@ -31,10 +31,23 @@ const composition = 'Critique Composition. Kiểm tra phân bố trọng lượn
 const rewardGrouping = 'Với popup nhận thưởng, xem nút Nhận và khung quà có đọc thành một nhóm không. Giữ nút đủ gần khung để nối mạch đọc và chừa một khoảng hở dọc rõ để hai phần tử có ranh giới. Khi căn dưới khung, theo trục thị giác như đỉnh nhô của khung nếu có; nếu khung không có dấu trục, dùng tâm ngang. Xét khoảng trống tới mép dưới khi thấy ranh giới màn hình và dụng ý của nút neo dưới. Cần ảnh trong game để kết luận có vướng vùng an toàn thiết bị.';
 const uiReview = 'Design Review. Xác định hành động chính của màn. Xếp góp ý theo ảnh hưởng tới hành động đó. Nêu chi tiết thấy được, thay đổi cụ thể và lý do. Khi có nhiều phương án, đối chiếu cùng tiêu chí và chỉ ra điểm khác biệt quan trọng. Với ảnh tĩnh, ghi giả thuyết hành vi để kiểm tra.';
 const shotLimits = 'Nhận xét theo ảnh hiện có. Các suy luận về chuyển động máy, nối cảnh, ống kính hay thông số DOF cần clip hoặc dữ liệu từ engine để kiểm chứng.';
+const iconReview = {
+  name: 'Review Game Icon',
+  instructions: [
+    'Review được từ một ảnh. Khi chưa có mẫu đã duyệt, vẫn ghi điểm nên giữ, vấn đề thấy được và cách sửa. Giới hạn kết luận về độ đồng bộ khi chưa thấy cả bộ.',
+    'Dựa vào công dụng đã xác nhận. Nhìn dáng ngoài và mảng sáng tối trước, rồi chỉ ra dấu hiệu giúp nhận ra vật thể, giá trị hoặc thao tác. Nêu giả định nếu công dụng còn mơ hồ. Giữ chi tiết định danh và đề xuất lược chi tiết trang trí khi nó làm khó đọc ở cỡ nhỏ.',
+    'Khi có các icon cùng vai trò, ưu tiên kiểm tra cặp dễ nhầm ở cùng tỷ lệ và cùng nền. So tâm, kích thước phần hình nhìn thấy, độ lớn cảm nhận và khoảng hở của dấu hiệu nhận diện. Bỏ qua lề trong suốt, bóng mờ và hạt sáng khi ước lượng khung bao. Giữ tỷ lệ hình và tách khung UI khỏi hình chính.',
+    'Khi có ảnh trong game, kiểm tra nền ô, nhãn số lượng và trạng thái có che dấu hiệu chính hay không. Ưu tiên cỡ hiển thị nhỏ nhất đã biết. Gọi ảnh xem thử là mô phỏng khi thiếu thông số thật. Chỉ áp dụng màu, chất liệu và khung của mẫu trong nhóm và phạm vi đã xác nhận.',
+  ].join(' '),
+};
 type DirectionAsset=Pick<Asset,'name'|'kind'|'screen'|'usage'>;
 
+export function reviewKind(assetKind: Kind, regionKind?: Kind): Kind {
+  return !regionKind || regionKind === 'Chưa phân loại' ? assetKind : regionKind;
+}
+
 function directionContext(asset:DirectionAsset, regionKind:Kind|undefined, criterion:Criterion) {
-  const kind = !regionKind || regionKind === 'Chưa phân loại' ? asset.kind : regionKind;
+  const kind = reviewKind(asset.kind,regionKind);
   const isUiCriterion = criteriaFor('UI thuần').includes(criterion);
   const focus = kind === 'UI có nhân vật'
     ? (isUiCriterion ? focusByKind['UI thuần'] : focusByKind['Nhân vật'])
@@ -44,14 +57,19 @@ function directionContext(asset:DirectionAsset, regionKind:Kind|undefined, crite
   const sceneKind = kind === 'Background' || kind === 'Gameplay hỗn hợp' || kind === 'Chưa phân loại';
   const shot = hasShotContext && sceneKind ? shotFocus[criterion] : undefined;
   const useUiReview=(kind==='UI thuần'||kind==='UI có nhân vật')&&(criterion==='layout'||criterion==='interaction'||criterion==='event');
-  return {focus,shot,useUiReview};
+  return {kind,focus,shot,useUiReview};
+}
+
+export function iconReviewGuidance(guideName?: string) {
+  return guideName === iconReview.name ? '' : `${iconReview.name}. ${iconReview.instructions}`;
 }
 
 export function artDirectionGuidance(asset:DirectionAsset, regionKind:Kind|undefined, criterion:Criterion) {
-  const {focus,shot,useUiReview}=directionContext(asset,regionKind,criterion);
+  const {kind,focus,shot,useUiReview}=directionContext(asset,regionKind,criterion);
   return [
     'Game Art Director. Xác định vai trò vùng và mục tiêu màn, xem tổng thể trước khi xét chi tiết. Chỉ dùng phần hướng dẫn liên quan trực tiếp đến tiêu chí và vùng đang review.',
     focus ?? 'Suy ra thành phần đang review từ vùng, tiêu chí và ảnh toàn màn. Chỉ xét tương quan giữa các thành phần khi ảnh hưởng trực tiếp đến tiêu chí đã chọn.',
+    kind==='Icon'&&iconReviewGuidance(),
     criterion === 'layout' && composition+' '+rewardGrouping,
     useUiReview&&uiReview,
     gameVisuals[criterion],
@@ -62,7 +80,7 @@ export function artDirectionGuidance(asset:DirectionAsset, regionKind:Kind|undef
 }
 
 export function comparisonGuide(asset:DirectionAsset, regionKind:Kind|undefined, criterion:Criterion, previousGuide?:string) {
-  const {focus,shot,useUiReview}=directionContext(asset,regionKind,criterion);
+  const {kind,focus,shot,useUiReview}=directionContext(asset,regionKind,criterion);
   const guides:{name:string;instructions:string}[]=[];
   if(shot)guides.push({name:'Art Director và quay phim game',instructions:shot+' '+shotLimits});
   const production=/\b(?:ai[- ]generated|sprite sheet)\b|(?:tạo bằng ai|ảnh ai|bảng sprite)/iu.test(asset.usage);
@@ -86,6 +104,7 @@ export function comparisonGuide(asset:DirectionAsset, regionKind:Kind|undefined,
     ].filter(Boolean).join(' '),
   });
   if(useUiReview)guides.push({name:'Design Review',instructions:uiReview+(criterion==='layout'?' '+rewardGrouping:'')});
+  if(kind==='Icon')guides.push(iconReview);
   const previousIndex=guides.findIndex(guide=>guide.name===previousGuide);
   return guides[(previousIndex+1)%guides.length];
 }

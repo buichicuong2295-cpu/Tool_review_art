@@ -57,6 +57,7 @@ globalThis.fetch=async (url,options)=>{
     const reviewsGameReadability=['Vai trò màu và cách phối màu','Xung đột nền, VFX và UI','Nhận diện icon ở kích thước game'].includes(meta.tiêu_chí);
     const reviewsShot=meta.loại_ảnh==='Background'&&meta.màn==='Cutscene mở đầu';
     if(!hasDirection||hasUiFocus!==reviewsUi||hasCharacterFocus!==reviewsCharacter||
+      body.instructions.includes('Review Game Icon')!==(meta.vùng_chọn?.kind==='Icon'||((!meta.vùng_chọn||meta.vùng_chọn.kind==='Chưa phân loại')&&meta.loại_ảnh==='Icon'))||
       body.instructions.includes('Critique Composition')!==reviewsLayout||
       body.instructions.includes('Game Visuals')!==reviewsGameReadability||
       body.instructions.includes('Art Director và quay phim game')!==reviewsShot)return new Response('{}',{status:400});
@@ -66,6 +67,12 @@ globalThis.fetch=async (url,options)=>{
   if(name==='art_review'&&meta.loại_ảnh==='Icon'){
     const schema=body.text.format.schema.properties.findings.items.properties;
     if(meta.png_icon_có_pixel_trong_suốt!==true||!schema.edgeBasis||!body.instructions.includes('mép canvas là mép bản xuất'))return new Response('{}',{status:400});
+    const [width,height]=meta.kích_thước_game;
+    const bounds=width&&height?width+' × '+height+' px đã khai báo':'40 px mô phỏng';
+    const previewPrefix='Ảnh xem thử trong ô '+bounds;
+    const previews=content.filter(part=>part.type==='input_text'&&part.text.startsWith('Ảnh xem thử trong ô'));
+    if(previews.length!==(meta.có_screenshot_trong_game?0:1+sourceIds.length)||
+      previews.some(part=>!part.text.startsWith(previewPrefix)))return new Response('{}',{status:400});
     const finding={outcome:'Thiếu ngữ cảnh',category:'suggestion',priority:'Vừa',region:null,hypothesis:'',impact:'',action:'',verify:'',sourceIds:[]};
     const findings=[{...finding,edgeBasis:'canvas-only',observation:'Đầu cờ sát mép file.'}];
     if(meta.ghi_chú!=='MOCK_ONLY_CANVAS_EDGE')findings.push(
@@ -80,7 +87,7 @@ globalThis.fetch=async (url,options)=>{
     const hasGameScreenshot=content.some(x=>x.type==='input_text'&&x.text.startsWith('Screenshot ngữ cảnh'));
     const previewCount=content.filter(x=>x.type==='input_text'&&x.text.startsWith('Ảnh thu nhỏ thử 64 px')).length;
     if(previewCount!==(meta.loại_ảnh==='Icon'&&!hasGameScreenshot?2:0))return new Response('{}',{status:400});
-    if(meta.loại_ảnh==='Icon'&&!body.instructions.includes('mép canvas là mép bản xuất'))return new Response('{}',{status:400});
+    if(meta.loại_ảnh==='Icon'&&(!body.instructions.includes('mép canvas là mép bản xuất')||!body.instructions.includes('Review Game Icon')))return new Response('{}',{status:400});
     const points=meta.ghi_chú==='MOCK_SCORE_NO_EVIDENCE'?null:
       {criterion:meta.ghi_chú==='MOCK_SCORE_INVALID'?51:45,reference:25,inGame:15};
     const evidence=points?{criterion:'Các hàng thẻ thẳng.',reference:'Nhãn nằm cùng ô.',inGame:'Nút có viền sáng.'}:null;
@@ -464,6 +471,8 @@ test('Nhận diện, Responses payload, cô lập tiêu chí và lỗi nhà cung
     assert.equal(generatedScore.comparison.guide,'Game Image Generation Rules');
     assert.equal(generatedScore.comparison.scope,'standalone-icon');
     assert.equal((await call('scoreComparison',iconTarget)).comparison.guide,'Game Visuals');
+    assert.equal((await call('scoreComparison',iconTarget)).comparison.guide,'Game Art Director');
+    assert.equal((await call('scoreComparison',iconTarget)).comparison.guide,'Review Game Icon');
     await call('asset',{id:generatedIcon.id,usage:'Icon trong Túi đồ'});
     const renderRule=await call('rule',{afterId:iconSample.id,kind:'Icon',criterion:'render',state:'Đã duyệt',title:'Mẫu ánh sáng'});
     const renderScore=await call('scoreComparison',{id:generatedIcon.id,criterion:'render',referenceId:renderRule.id});
@@ -477,6 +486,9 @@ test('Nhận diện, Responses payload, cô lập tiêu chí và lỗi nhà cung
     const edgeReview={id:clippedIcon.id,criterion:'icon'};
     const isolated=await call('aiReview',edgeReview);
     assert.deepEqual(isolated.findings.map(f=>f.observation),['Nét viền bị đứt rõ trong nguồn.']);
+    await call('asset',{id:clippedIcon.id,displayWidth:36,displayHeight:32});
+    const paired=await call('aiReview',{...edgeReview,referenceIds:[iconRule.id]});
+    assert.equal(paired.references[0].id,iconRule.id);
     await call('asset',{id:clippedIcon.id,notes:'MOCK_ONLY_CANVAS_EDGE'});
     assert.deepEqual((await call('aiReview',edgeReview)).findings,[]);
     await call('asset',{id:clippedIcon.id,notes:'Có ảnh ngữ cảnh kiểm tra'});
@@ -506,7 +518,7 @@ test('Nhận diện, Responses payload, cô lập tiêu chí và lỗi nhà cung
     await call('asset',{id:asset.id,notes:'MOCK_API_429'});
     const error=await call('aiReview',{...ids,criterion:'layout'},502);
     assert.match(error.error,/429/);
-    assert.equal((await state()).reviews.length,17);
+    assert.equal((await state()).reviews.length,20);
     const manual=await call('review',{...ids,criterion:'layout',finding:{observation:'Vẫn lưu sau lỗi.'}});
     assert.equal(manual.origin,'Thủ công');
     await call('demoFinding',{reviewId:manual.id,findingId:manual.findings[0].id},400);

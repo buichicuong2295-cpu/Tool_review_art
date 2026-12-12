@@ -6,7 +6,7 @@ import { comparisonLabel, comparisonRubric, criteria, findingCategories, guidanc
 import { InputError, fields, str } from './input';
 import { askCodex, codexConnection } from './codex-review';
 import { hasOpenAIKey, selection } from './review-model';
-import { artDirectionGuidance, comparisonGuide } from './art-direction';
+import { artDirectionGuidance, comparisonGuide, iconReviewGuidance, reviewKind } from './art-direction';
 import { knowledgeForReview } from './review-knowledge';
 
 type Content = { type: 'input_text'; text: string } | { type: 'input_image'; image_url: string; detail: 'high' };
@@ -27,7 +27,7 @@ const coordinate = {type:'number'};
 const choice = (values: readonly string[]) => ({type:'string',enum:values});
 const array = (items: unknown) => ({type:'array',items});
 const region = object({ label:string,kind:choice(kinds),x:coordinate,y:coordinate,w:coordinate,h:coordinate });
-async function image(content: Content[], asset: Asset, role: string, preview?:{region:Region|null}) {
+async function image(content: Content[], asset: Asset, role: string, preview?:{region:Region|null; bounds?:{width:number;height:number}}) {
   const data = await readFile(resolve(imageDir, asset.filename));
   const source=sharp(data);
   if(preview?.region) {
@@ -38,7 +38,8 @@ async function image(content: Content[], asset: Asset, role: string, preview?:{r
       height:Math.max(1,Math.min(asset.height,Math.ceil((y+h)*asset.height))-top)});
   }
   const size=preview?standaloneIconPreviewSize:1800;
-  const normalized = await source.resize({width:size,height:size,fit:'inside',withoutEnlargement:true}).png().toBuffer();
+  const bounds=preview?.bounds ?? {width:size,height:size};
+  const normalized = await source.resize({...bounds,fit:'inside',withoutEnlargement:true}).png().toBuffer();
   const pixels=preview?await sharp(normalized).resize({width:256,height:256,fit:'inside',kernel:'nearest'}).png().toBuffer():normalized;
   content.push(line(role + ' · ' + asset.name), {type:'input_image',detail:'high',image_url:'data:image/png;base64,' + pixels.toString('base64')});
   return normalized;
@@ -139,6 +140,18 @@ export async function aiReview(asset: Asset, selected: Region | null, criterion:
   if(knowledge.length)content.push(line(JSON.stringify({kinh_nghiệm_từ_team:knowledge})));
   const artDirection = artDirectionGuidance(asset, selected?.kind, criterion);
   const icon=asset.kind==='Icon';
+  if(icon&&reviewKind(asset.kind,selected?.kind)==='Icon'&&criterion==='icon'&&!gameScreenshot) {
+    const knownSize = asset.displayWidth>0&&asset.displayHeight>0;
+    const bounds = knownSize ? {width:asset.displayWidth,height:asset.displayHeight} : {width:40,height:40};
+    const label = knownSize ? `${bounds.width} × ${bounds.height} px đã khai báo` : '40 px mô phỏng';
+    await image(content,asset,`Ảnh xem thử trong ô ${label} · Icon đang review`,{region:selected,bounds});
+    const reference = references[0];
+    const example = reference && getRecord('assets',reference.afterId);
+    if(example&&reviewKind(example.kind,reference.region?.kind)==='Icon') {
+      await image(content,example,`Ảnh xem thử trong ô ${label} · Icon mẫu chuẩn`,{region:reference.region,bounds});
+    }
+    content.push(line('Các ảnh xem thử giữ tỷ lệ và vừa trong cùng giới hạn kích thước. Ảnh được phóng bằng nearest-neighbor để nhìn rõ kết quả thu nhỏ. Góp ý và khoanh vùng vẫn theo ảnh gốc.'));
+  }
   const result=await ask(config,'art_review',object({findings:array(object({
     outcome:choice(outcomes), category:choice(findingCategories), priority:choice(priorities), region:{anyOf:[region,{type:'null'}]},
     observation:string,hypothesis:string,impact:string,action:string,verify:string,sourceIds:array(string),
@@ -172,6 +185,7 @@ export async function scoreComparison(asset: Asset, selected: Region | null, cri
   const evidence = object(Object.fromEntries(dimensions.map(key=>[key,string])));
   const result = await ask(config,'art_comparison',object({points:{anyOf:[points,{type:'null'}]},evidence:{anyOf:[evidence,{type:'null'}]},summary:string}),[
     base,`Skill chấm điểm: ${guide.name}. ${guide.instructions}`,
+    reviewKind(asset.kind,selected?.kind)==='Icon'&&iconReviewGuidance(guide.name),
     knowledge.length&&'Dùng kinh nghiệm đã lưu khi vai trò và phạm vi thực sự khớp. Vẫn chấm theo tiêu chí và mẫu đã duyệt đang chọn.',
     asset.kind==='Icon'&&iconCanvasGuidance,
     `So sánh ảnh đang review với mẫu đã duyệt theo tiêu chí đã chọn. Chỉ chấm vùng chọn nếu có. Áp dụng quy tắc và ngoại lệ của mẫu trong phạm vi liên quan; xem ảnh trước sửa như ngữ cảnh. Thang điểm: ${rubric}. Khoản criterion xét chất lượng theo tiêu chí, reference xét nguyên tắc cụ thể có thể chuyển sang ảnh mới. ${readability} Nêu một quan sát cụ thể, nhìn thấy được hoặc có dữ liệu xác minh, trong evidence của từng khoản điểm. Không trừ điểm hai lần cho cùng vấn đề. Không trừ điểm vì khác nội dung hoặc màu khi khác biệt đó phù hợp với phạm vi. Trả summary ngắn về điểm mạnh và cải thiện quan trọng nhất. Nếu thiếu bằng chứng để chấm trong phạm vi đã nêu, trả points và evidence là null và nêu rõ cần thêm dữ kiện gì. Không suy ra kích thước, thông số hoặc kết quả playtest chưa có.`,
