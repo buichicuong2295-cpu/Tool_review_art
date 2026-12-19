@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Tool review art game</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#0f1420; --panel:#161d2d; --panel2:#1c2538; --line:#2a3550; --txt:#e6ebf5; --mut:#8e9ab5;
+  --blocker:#ef4444; --major:#f59e0b; --minor:#38bdf8; --ok:#34d399; --fix:#fb7185; --skip:#94a3b8; --acc:#6ea8ff;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 "Segoe UI",system-ui,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.on{background:#25407a;border-color:var(--acc)}
+select,input[type=search],textarea{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:100%}
+kbd{background:#0b0f19;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px;color:var(--mut)}
+header{height:50px;display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:15px;margin:0;white-space:nowrap}
+.tabs{display:flex;gap:4px}
+.spacer{flex:1}
+.progress{width:210px}
+.progress .bar{height:6px;background:#0b0f19;border-radius:4px;overflow:hidden;display:flex}
+.progress .bar i{display:block;height:100%}
+.progress small{color:var(--mut)}
+main{height:calc(100% - 50px);display:grid;grid-template-columns:340px 1fr 390px;min-height:0}
+aside{background:var(--panel);overflow:hidden;display:flex;flex-direction:column;min-height:0}
+#left{border-right:1px solid var(--line)}
+#right{border-left:1px solid var(--line)}
+.filters{padding:10px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chip{padding:2px 9px;border-radius:99px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:12px;user-select:none}
+.chip.on{background:#25407a;border-color:var(--acc)}
+.chip .d{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.lbl{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:12px;cursor:pointer}
+#list{overflow:auto;flex:1}
+.it{display:flex;gap:9px;padding:7px 10px;border-bottom:1px solid #1d2740;cursor:pointer;align-items:center}
+.it:hover{background:#1a2338}
+.it.cur{background:#223055;box-shadow:inset 3px 0 var(--acc)}
+.it .th{width:54px;height:54px;flex:none;border-radius:6px;background:repeating-conic-gradient(#2b3550 0 25%,#222b42 0 50%) 0 0/12px 12px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.it .th img{max-width:100%;max-height:100%}
+.it .mt{min-width:0;flex:1}
+.it .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.it .pt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut);font-size:11px}
+.dots{display:flex;gap:4px;align-items:center;margin-top:2px}
+.dot{font-size:11px;padding:0 6px;border-radius:99px;color:#0b0f19;font-weight:700}
+.st{font-size:15px;width:20px;text-align:center}
+.empty{padding:30px 16px;color:var(--mut);text-align:center}
+/* stage */
+#center{display:flex;flex-direction:column;min-width:0;min-height:0}
+.tb{display:flex;gap:6px;align-items:center;padding:7px 10px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tb .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.tb select{width:auto;max-width:210px}
+#stageWrap{flex:1;display:flex;min-height:0;position:relative}
+.pane{flex:1;position:relative;overflow:hidden;min-width:0;cursor:grab;touch-action:none}
+.pane.drawing{cursor:crosshair}
+.pane+.pane{border-left:2px solid var(--acc)}
+.bg-checker{background:repeating-conic-gradient(#2f3a58 0 25%,#262f49 0 50%) 0 0/20px 20px}
+.bg-dark{background:#101a33}.bg-light{background:#f1ede2}.bg-blue{background:linear-gradient(#2a74c9,#154c97)}
+.world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.world img{display:block;position:absolute;left:0;top:0;user-select:none;-webkit-user-drag:none}
+.world svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.tag{position:absolute;left:10px;top:10px;background:rgba(10,14,25,.85);border:1px solid var(--line);border-radius:6px;padding:3px 9px;font-size:12px;z-index:3;max-width:70%}
+.tag.b{left:auto;right:10px}
+#slideBar{position:absolute;top:0;bottom:0;width:0;border-left:2px solid #fff;z-index:4;cursor:ew-resize}
+#slideBar::after{content:"⇆";position:absolute;top:50%;left:-13px;width:24px;height:24px;margin-top:-12px;border-radius:50%;background:#fff;color:#111;text-align:center;line-height:24px}
+.hint{position:absolute;bottom:8px;left:10px;color:var(--mut);font-size:11px;background:rgba(10,14,25,.7);padding:2px 8px;border-radius:5px;z-index:3;pointer-events:none}
+/* right */
+#right .scroll{overflow:auto;flex:1;padding:0 12px 20px}
+.sec{padding:12px 0;border-bottom:1px solid var(--line)}
+.sec h3{margin:0 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);display:flex;align-items:center;justify-content:space-between}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px}
+.meta span:nth-child(odd){color:var(--mut)}
+.sw{display:flex;height:16px;border-radius:4px;overflow:hidden;margin-top:6px}
+.sw i{display:block}
+.decide{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.decide button{padding:9px 4px;font-weight:700;border-width:2px}
+.decide .ok.on{background:#0f3d2e;border-color:var(--ok);color:var(--ok)}
+.decide .fix.on{background:#4a1626;border-color:var(--fix);color:var(--fix)}
+.decide .skip.on{background:#2a3242;border-color:var(--skip);color:#cbd5e1}
+.decide .ok:hover{border-color:var(--ok)}.decide .fix:hover{border-color:var(--fix)}
+.issue{border:1px solid var(--line);border-left:4px solid var(--c,#888);background:var(--panel2);border-radius:8px;padding:9px 10px;margin-bottom:8px;cursor:pointer}
+.issue.act{outline:2px solid var(--acc);background:#202c47}
+.issue.dis{opacity:.5}
+.issue.dis .tt{text-decoration:line-through}
+.issue .hd{display:flex;gap:8px;align-items:flex-start}
+.num{flex:none;width:22px;height:22px;border-radius:50%;background:var(--c);color:#0b0f19;font-weight:800;text-align:center;line-height:22px;font-size:12px}
+.issue .tt{font-weight:700;flex:1}
+.pill{font-size:10px;padding:1px 6px;border-radius:99px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.issue p{margin:6px 0 0;color:#c4cde0;font-size:12px}
+.issue p.fx{color:#9fe3c3}
+.issue p.fx::before{content:"Cách sửa: ";color:var(--mut)}
+.conf{height:3px;background:#0b0f19;border-radius:2px;margin-top:7px}
+.conf i{display:block;height:100%;background:var(--c)}
+.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.acts button{padding:3px 9px;font-size:12px}
+.acts .y.on{background:#0f3d2e;border-color:var(--ok)}
+.acts .n.on{background:#2a3242;border-color:var(--skip)}
+canvas.crop{display:block;margin-top:8px;max-width:100%;border-radius:6px;border:1px solid var(--line);background:repeating-conic-gradient(#2f3a58 0 25%,#262f49 0 50%) 0 0/12px 12px}
+.sizes{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.sizes .bx{padding:8px;border-radius:6px;display:flex;align-items:flex-end;gap:8px}
+.refs{display:flex;gap:6px;flex-wrap:wrap}
+.refs img{height:56px;border-radius:5px;border:1px solid var(--line);cursor:pointer;background:#222b42;max-width:110px;object-fit:contain}
+.refs img:hover{border-color:var(--acc)}
+.mini{font-size:11px;color:var(--mut)}
+/* overview */
+#overview{display:none;grid-column:1/-1;overflow:auto;padding:22px 28px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card b{font-size:26px;display:block}
+.card span{color:var(--mut)}
+.bars .r{display:grid;grid-template-columns:200px 1fr 150px;gap:10px;align-items:center;margin:6px 0}
+.bars .bar{height:14px;background:#0b0f19;border-radius:4px;overflow:hidden;display:flex}
+.bars .bar i{display:block}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+h2{font-size:15px;margin:20px 0 8px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0b0f19;border:1px solid var(--acc);padding:8px 16px;border-radius:8px;z-index:50;display:none}
+dialog{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:12px;max-width:560px}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog td{padding:3px 8px 3px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎨 Review art game</h1>
+  <div class="tabs"><button id="tabR" class="on">Review</button><button id="tabO">Tổng quan</button></div>
+  <div class="spacer"></div>
+  <div class="progress"><div class="bar" id="pbar"></div><small id="ptxt"></small></div>
+  <button id="btnExport">⬇ Xuất báo cáo</button>
+  <button id="btnRescan" title="Quét lại thư mục nguyên liệu (dùng cache, chỉ phân tích file đổi)">⟳ Quét lại</button>
+  <button id="btnHelp">?</button>
+</header>
+<main>
+  <aside id="left">
+    <div class="filters">
+      <input type="search" id="q" placeholder="Tìm theo tên / thư mục…">
+      <select id="cat"></select>
+      <div class="row" id="sevChips"></div>
+      <div class="row">
+        <select id="stat" style="width:auto"><option value="">Mọi trạng thái</option><option value="pending">Chưa duyệt</option><option value="fix">Cần sửa</option><option value="approved">Đã duyệt</option><option value="skip">Bỏ qua</option></select>
+        <select id="sort" style="width:auto"><option value="score">Lỗi nặng nhất trước</option><option value="name">Theo tên</option><option value="path">Theo thư mục</option></select>
+      </div>
+      <div class="row">
+        <label class="lbl"><input type="checkbox" id="onlyErr" checked> Chỉ asset có lỗi</label>
+        <label class="lbl"><input type="checkbox" id="hideLow" checked> Ẩn gợi ý tin cậy thấp</label>
+        <label class="lbl"><input type="checkbox" id="showRef"> Cả ảnh tham khảo</label>
+      </div>
+      <div class="mini" id="count"></div>
+    </div>
+    <div id="list"></div>
+  </aside>
+
+  <section id="center">
+    <div class="tb">
+      <button id="bOverlay" class="on" title="Phím Space">Hiện khung lỗi</button>
+      <button id="bDim" class="on" title="Làm mờ phần không cần sửa">Làm mờ phần còn lại</button>
+      <button id="bDraw" title="Phím N">＋ Khoanh thêm vùng</button>
+      <span class="sep"></span>
+      <button id="bFit" title="F">Vừa khung</button><button id="b100" title="1">100%</button>
+      <button id="bBg" title="B">Nền: caro</button>
+      <span class="sep"></span>
+      <select id="cmp" title="Đối chiếu với ảnh khác"></select>
+      <button id="bSlide" title="Trượt so sánh (cùng khung)">Trượt</button>
+      <span class="sep"></span>
+      <span class="mini" id="zoomTxt"></span>
+    </div>
+    <div id="stageWrap">
+      <div class="pane bg-checker" id="paneA"><div class="tag" id="tagA"></div><div class="hint" id="hint"></div><div class="world" id="wA"></div></div>
+      <div class="pane bg-checker" id="paneB" style="display:none"><div class="tag b" id="tagB"></div><div class="world" id="wB"></div></div>
+      <div id="slideBar" style="display:none"></div>
+    </div>
+  </section>
+
+  <aside id="right"><div class="scroll" id="detail"><div class="empty">Chọn một asset ở danh sách bên trái.</div></div></aside>
+
+  <div id="overview"></div>
+</main>
+<div class="toast" id="toast"></div>
+<dialog id="dlgHelp">
+  <h3 style="margin-top:0">Phím tắt</h3>
+  <table>
+    <tr><td><kbd>J</kbd> / <kbd>K</kbd></td><td>Asset kế / trước</td></tr>
+    <tr><td><kbd>A</kbd></td><td>Duyệt (rồi sang asset kế)</td></tr>
+    <tr><td><kbd>R</kbd></td><td>Cần sửa (rồi sang asset kế)</td></tr>
+    <tr><td><kbd>S</kbd></td><td>Bỏ qua</td></tr>
+    <tr><td><kbd>1</kbd>–<kbd>9</kbd></td><td>Chọn lỗi số n và phóng vào vùng lỗi</td></tr>
+    <tr><td><kbd>Y</kbd> / <kbd>X</kbd></td><td>Lỗi đang chọn: đúng lỗi / bỏ qua lỗi</td></tr>
+    <tr><td><kbd>Space</kbd></td><td>Ẩn/hiện khung lỗi (để nhìn ảnh sạch)</td></tr>
+    <tr><td><kbd>F</kbd>, <kbd>1</kbd>+<kbd>Shift</kbd></td><td>Vừa khung / 100%</td></tr>
+    <tr><td><kbd>B</kbd></td><td>Đổi nền (caro, tối, sáng, xanh UI)</td></tr>
+    <tr><td><kbd>C</kbd></td><td>Bật/tắt đối chiếu</td></tr>
+    <tr><td><kbd>N</kbd></td><td>Khoanh thêm vùng lỗi bằng tay (kéo chuột)</td></tr>
+    <tr><td>Lăn chuột / kéo</td><td>Zoom / di chuyển. Click đúp: vừa khung. Shift+click ở danh sách: đối chiếu.</td></tr>
+  </table>
+  <p class="mini">Quyết định được lưu tự động vào <code>data/decisions.json</code>.</p>
+  <form method="dialog"><button>Đóng</button></form>
+</dialog>
+
+<script>
+const SEV = { blocker: { n: 'Chặn vòng', c: '#ef4444', w: 10 }, major: { n: 'Ưu tiên', c: '#f59e0b', w: 4 }, minor: { n: 'Tinh chỉnh', c: '#38bdf8', w: 1 } };
+const TYPE = { 'no-cutout': 'Chưa tách nền', 'edge-cut': 'Cắt sát mép', 'ghost-alpha': 'Alpha rác', stray: 'Mảnh rời', halo: 'Viền halo', jaggy: 'Răng cưa', 'dark-edge': 'Viền tối', palette: 'Bảng màu', blur: 'Mờ / thiếu nét', 'style-drift': 'Lệch phong cách nhóm', 'size-outlier': 'Lệch kích thước', heavy: 'File nặng', duplicate: 'Trùng lặp', naming: 'Tên file', manual: 'Thủ công', outdated: 'Chưa dùng bản đã duyệt', content: 'Nội dung / nhận diện', readability: 'Khó đọc / tương phản' };
+const SRC = { auto: 'Tự động', ai: 'AI', manual: 'Thủ công' };
+const STATUS = { approved: ['✔', 'Đã duyệt', 'var(--ok)'], fix: ['✎', 'Cần sửa', 'var(--fix)'], skip: ['⏭', 'Bỏ qua', 'var(--skip)'] };
+const BGS = [['checker', 'caro'], ['dark', 'tối'], ['light', 'sáng'], ['blue', 'xanh UI']];
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const enc = (rel) => '/assets/' + rel.split('/').map(encodeURIComponent).join('/');
+
+const S = { items: [], by: {}, dec: {}, view: [], cur: null, sel: null, zoom: 1, px: 0, py: 0, bg: 0, overlay: true, dim: true, cmp: null, slide: false, slidePct: 50, draw: false, sevOn: { blocker: true, major: true, minor: true }, tab: 'R', transition: false };
+
+// ---------- dữ liệu ----------
+async function load() {
+  const rep = await fetch('/data/report.json', { cache: 'no-store' }).then((r) => r.json());
+  S.items = rep.items; S.by = Object.fromEntries(S.items.map((i) => [i.id, i])); S.rep = rep;
+  try { S.dec = await fetch('/api/decisions').then((r) => r.json()); } catch { S.dec = JSON.parse(localStorage.getItem('art-dec') || '{}'); }
+  const cats = [...new Set(S.items.map((i) => i.cat))];
+  $('#cat').innerHTML = '<option value="">Tất cả hạng mục</option>' + cats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  $('#sevChips').innerHTML = Object.entries(SEV).map(([k, v]) => `<span class="chip on" data-sev="${k}"><span class="d" style="background:${v.c}"></span>${v.n}</span>`).join('');
+  applyFilters(); renderProgress();
+  if (S.view.length) select(S.view[0].id);
+}
+let saveT;
+function save() {
+  localStorage.setItem('art-dec', JSON.stringify(S.dec));
+  clearTimeout(saveT); saveT = setTimeout(() => fetch('/api/decisions', { method: 'POST', body: JSON.stringify(S.dec) }).catch(() => {}), 400);
+}
+const D = (id) => (S.dec[id] ||= { status: '', note: '', iss: {}, manual: [] });
+function eff(it) {
+  const d = S.dec[it.id] || {};
+  const list = it.issues.map((x) => ({ ...x, state: d.iss?.[x.id]?.v || '', note: d.iss?.[x.id]?.note || '' }))
+    .filter((x) => !($('#hideLow').checked && x.conf < 0.5 && x.state !== 'confirm'));
+  for (const m of d.manual || []) list.push({ ...m, src: 'manual', state: m.state || 'confirm', conf: 1, manual: true });
+  return list;
+}
+const live = (it) => eff(it).filter((x) => x.state !== 'dismiss');
+const score = (it) => live(it).reduce((t, x) => t + SEV[x.sev].w * (x.conf ?? 0.7), 0);
+const topSev = (it) => { const l = live(it); return l.some((x) => x.sev === 'blocker') ? 'blocker' : l.some((x) => x.sev === 'major') ? 'major' : l.length ? 'minor' : ''; };
+
+function applyFilters() {
+  const q = $('#q').value.trim().toLowerCase(), cat = $('#cat').value, st = $('#stat').value, only = $('#onlyErr').checked, ref = $('#showRef').checked, sort = $('#sort').value;
+  let v = S.items.filter((it) => {
+    if (it.role === 'ref' && !ref) return false;
+    if (cat && it.cat !== cat) return false;
+    if (q && !(it.rel.toLowerCase().includes(q))) return false;
+    const l = live(it);
+    if (only && !l.length && it.role === 'asset') return false;
+    if (it.role === 'asset' && l.length && !l.some((x) => S.sevOn[x.sev])) return false;
+    const s = S.dec[it.id]?.status || 'pending';
+    if (st && s !== st) return false;
+    return true;
+  });
+  const sc = new Map(v.map((it) => [it.id, score(it)]));
+  v.sort(sort === 'name' ? (a, b) => a.name.localeCompare(b.name) : sort === 'path' ? (a, b) => a.rel.localeCompare(b.rel) : (a, b) => sc.get(b.id) - sc.get(a.id) || a.rel.localeCompare(b.rel));
+  S.view = v; renderList();
+}
+function renderList() {
+  const el = $('#list');
+  if (!S.view.length) { el.innerHTML = '<div class="empty">Không có asset khớp bộ lọc.</div>'; $('#count').textContent = '0 asset'; return; }
+  el.innerHTML = S.view.map((it) => {
+    const l = live(it), cnt = { blocker: 0, major: 0, minor: 0 }; l.forEach((x) => cnt[x.sev]++);
+    const s = STATUS[S.dec[it.id]?.status];
+    return `<div class="it${S.cur === it.id ? ' cur' : ''}" data-id="${it.id}">
+      <div class="th"><img loading="lazy" src="/thumbs/${it.id}.webp"></div>
+      <div class="mt"><div class="nm" title="${esc(it.rel)}">${esc(it.name)}</div><div class="pt">${esc(it.cat)} / ${esc(it.group)}</div>
+      <div class="dots">${it.role === 'ref' ? '<span class="pill">tham khảo</span>' : ''}${it.tag ? `<span class="pill">${it.tag}</span>` : ''}${Object.entries(cnt).filter(([, n]) => n).map(([k, n]) => `<span class="dot" style="background:${SEV[k].c}">${n}</span>`).join('')}</div></div>
+      <div class="st" style="color:${s ? s[2] : 'var(--mut)'}" title="${s ? s[1] : 'Chưa duyệt'}">${s ? s[0] : '○'}</div></div>`;
+  }).join('');
+  const n = S.view.length, fix = S.view.filter((i) => S.dec[i.id]?.status === 'fix').length;
+  $('#count').textContent = `${n} asset · ${fix} cần sửa`;
+  const c = el.querySelector('.it.cur'); if (c) c.scrollIntoView({ block: 'nearest' });
+}
+function renderProgress() {
+  const A = S.items.filter((i) => i.role === 'asset' && (i.issues.length || S.dec[i.id]?.status));
+  const cnt = { approved: 0, fix: 0, skip: 0 }; A.forEach((i) => { const s = S.dec[i.id]?.status; if (s) cnt[s]++; });
+  const t = A.length || 1;
+  $('#pbar').innerHTML = `<i style="width:${cnt.approved / t * 100}%;background:var(--ok)"></i><i style="width:${cnt.fix / t * 100}%;background:var(--fix)"></i><i style="width:${cnt.skip / t * 100}%;background:var(--skip)"></i>`;
+  $('#ptxt').textContent = `Đã quyết ${cnt.approved + cnt.fix + cnt.skip}/${A.length} asset cần xem · ${cnt.fix} cần sửa`;
+}
+
+// ---------- chọn asset ----------
+function select(id, keepCmp) {
+  const it = S.by[id]; if (!it) return;
+  S.cur = id; S.sel = null; S.draw = false; $('#paneA').classList.remove('drawing'); $('#bDraw').classList.remove('on');
+  if (!keepCmp) S.cmp = null;
+  buildCmpOptions(it); loadStage(it); renderDetail(it); renderList();
+}
+function loadStage(it) {
+  const wA = $('#wA'); wA.innerHTML = `<img id="imgA" src="${enc(it.rel)}" width="${it.w}" height="${it.h}"><svg id="svgA" width="${it.w}" height="${it.h}" viewBox="0 0 ${it.w} ${it.h}"></svg>`;
+  $('#tagA').textContent = `${it.name} · ${it.w}×${it.h}`;
+  $('#imgA').onload = () => { if (!$('#detail .crop[data-ready]')) drawCrops(); };
+  S.zoom = 1; S.px = 0; S.py = 0; setCmp(S.cmp);
+  S.transition = false; layout();
+}
+function setBg() { for (const p of ['#paneA', '#paneB']) $(p).className = 'pane bg-' + BGS[S.bg][0] + ($(p).classList.contains('drawing') ? ' drawing' : ''); $('#bBg').textContent = 'Nền: ' + BGS[S.bg][1]; }
+
+// ---------- đối chiếu ----------
+function buildCmpOptions(it) {
+  const opts = [['', '— Không đối chiếu —']];
+  (it.refs || []).forEach((r) => opts.push([r, '📌 Tham khảo: ' + S.by[r].name]));
+  it.issues.filter((x) => x.related).forEach((x) => opts.push([x.related, '⚠ Trùng: ' + S.by[x.related].name]));
+  const i = S.view.findIndex((v) => v.id === it.id);
+  [S.view[i - 1], S.view[i + 1]].forEach((n) => n && opts.push([n.id, '↔ Kề: ' + n.name]));
+  if (S.cmp && !opts.some((o) => o[0] === S.cmp)) opts.push([S.cmp, '🔍 ' + S.by[S.cmp].name]);
+  $('#cmp').innerHTML = opts.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('');
+  $('#cmp').value = S.cmp || '';
+}
+function setCmp(id) {
+  S.cmp = id || null; const B = $('#paneB'), slide = $('#slideBar');
+  $('#cmp').value = S.cmp || ''; $('#bSlide').classList.toggle('on', S.slide);
+  if (!S.cmp) { B.style.display = 'none'; slide.style.display = 'none'; $('#wB').innerHTML = ''; layout(); return; }
+  const c = S.by[S.cmp], cur = S.by[S.cur];
+  $('#tagB').textContent = (c.role === 'ref' ? 'Tham khảo · ' : 'Đối chiếu · ') + c.name + ` · ${c.w}×${c.h}`;
+  if (S.slide) {
+    B.style.display = 'none'; slide.style.display = 'block';
+    $('#wA').insertAdjacentHTML('beforeend', `<img id="imgSlide" src="${enc(c.rel)}" style="width:${cur.w}px;height:${cur.h}px;object-fit:contain;clip-path:inset(0 0 0 ${S.slidePct}%)">`);
+    $('#svgA').parentNode.appendChild($('#svgA'));
+  } else { B.style.display = ''; slide.style.display = 'none'; $('#wB').innerHTML = `<img src="${enc(c.rel)}" width="${c.w}" height="${c.h}">`; }
+  layout();
+}
+
+// ---------- layout / zoom / pan ----------
+function paneBox(p) { return [p.clientWidth, p.clientHeight]; }
+function fitK(p, w, h) { const [pw, ph] = paneBox(p); return Math.min(pw / w, ph / h) * 0.92; }
+function place(paneSel, worldSel, w, h) {
+  const p = $(paneSel); if (p.style.display === 'none') return 1;
+  const [pw, ph] = paneBox(p), k = fitK(p, w, h) * S.zoom, tx = (pw - w * k) / 2 + S.px * pw, ty = (ph - h * k) / 2 + S.py * ph, wd = $(worldSel);
+  wd.style.transition = S.transition ? 'transform .28s ease' : 'none';
+  wd.style.transform = `translate(${tx}px,${ty}px) scale(${k})`;
+  wd.querySelectorAll('img').forEach((im) => (im.style.imageRendering = k > 3 ? 'pixelated' : 'auto'));
+  return k;
+}
+function layout() {
+  const cur = S.by[S.cur]; if (!cur) return;
+  const k = place('#paneA', '#wA', cur.w, cur.h); S.k = k;
+  if (S.cmp && !S.slide) { const c = S.by[S.cmp]; place('#paneB', '#wB', c.w, c.h); }
+  $('#zoomTxt').textContent = Math.round(k * 100) + '% · ' + (S.zoom === 1 ? 'vừa khung' : '×' + S.zoom.toFixed(2));
+  renderOverlay();
+  const sb = $('#slideBar'); if (S.slide && S.cmp) { const p = $('#paneA').getBoundingClientRect(), w = $('#stageWrap').getBoundingClientRect(); const tx = (p.width - cur.w * k) / 2 + S.px * p.width; sb.style.left = (tx + cur.w * k * S.slidePct / 100) + 'px'; }
+}
+function focusBox(b) {
+  const cur = S.by[S.cur], p = $('#paneA'), [pw, ph] = paneBox(p), f = fitK(p, cur.w, cur.h);
+  const k = Math.max(f, Math.min(10, Math.min(pw / (b[2] * 2.4), ph / (b[3] * 2.4))));
+  S.zoom = k / f; const cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
+  S.px = (pw / 2 - cx * k - (pw - cur.w * k) / 2) / pw; S.py = (ph / 2 - cy * k - (ph - cur.h * k) / 2) / ph;
+  S.transition = true; layout();
+}
+function resetView(real) {
+  const cur = S.by[S.cur]; if (!cur) return; S.px = 0; S.py = 0;
+  S.zoom = real ? 1 / fitK($('#paneA'), cur.w, cur.h) : 1; S.transition = true; layout();
+}
+function wheelZoom(e, pane) {
+  e.preventDefault(); const cur = S.by[S.cur], r = pane.getBoundingClientRect(), [pw, ph] = paneBox(pane);
+  const w = pane.id === 'paneB' ? S.by[S.cmp].w : cur.w, h = pane.id === 'paneB' ? S.by[S.cmp].h : cur.h, f = fitK(pane, w, h);
+  const mx = e.clientX - r.left, my = e.clientY - r.top, k1 = f * S.zoom, tx = (pw - w * k1) / 2 + S.px * pw, ty = (ph - h * k1) / 2 + S.py * ph;
+  const ix = (mx - tx) / k1, iy = (my - ty) / k1; S.zoom = Math.max(0.3, Math.min(60, S.zoom * Math.exp(-e.deltaY * 0.0016)));
+  const k2 = f * S.zoom; S.px = (mx - ix * k2 - (pw - w * k2) / 2) / pw; S.py = (my - iy * k2 - (ph - h * k2) / 2) / ph; S.transition = false; layout();
+}
+
+// ---------- overlay khung lỗi ----------
+function renderOverlay() {
+  const it = S.by[S.cur], svg = $('#svgA'); if (!it || !svg) return;
+  const k = S.k || 1, list = eff(it), selI = list.find((x) => x.id === S.sel);
+  let h = '';
+  if (S.overlay) {
+    if (S.dim && selI && selI.boxes.length) {
+      const holes = selI.boxes.map((b) => `M${b[0]} ${b[1]}h${b[2]}v${b[3]}h${-b[2]}Z`).join('');
+      h += `<path fill-rule="evenodd" d="M0 0H${it.w}V${it.h}H0Z${holes}" fill="rgba(6,9,20,.66)"/>`;
+    }
+    list.forEach((x, n) => {
+      const col = SEV[x.sev].c, sel = x.id === S.sel, dis = x.state === 'dismiss';
+      if (dis && !sel) return;
+      x.boxes.forEach((b, bi) => {
+        const pad = 2 / k;
+        h += `<rect x="${b[0] - pad}" y="${b[1] - pad}" width="${b[2] + pad * 2}" height="${b[3] + pad * 2}" fill="${sel ? col + '22' : 'none'}" stroke="${col}" stroke-width="${sel ? 3.2 : 2}" vector-effect="non-scaling-stroke" ${x.manual ? 'stroke-dasharray="6 4"' : ''} opacity="${S.sel && !sel ? 0.55 : 1}"/>`;
+        if (bi === 0) { const r = 10 / k, cx = Math.max(r, b[0]), cy = Math.max(r, b[1]); h += `<g opacity="${S.sel && !sel ? 0.7 : 1}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" stroke="#0b0f19" stroke-width="${1.5 / k}"/><text x="${cx}" y="${cy + 4.2 / k}" text-anchor="middle" font-size="${12 / k}" font-weight="800" fill="#0b0f19" font-family="Segoe UI,sans-serif">${n + 1}</text></g>`; }
+      });
+    });
+  }
+  svg.innerHTML = h;
+  const noBox = selI && !selI.boxes.length;
+  $('#tagA').innerHTML = `${esc(it.name)} · ${it.w}×${it.h}` + (noBox ? ` &nbsp;<b style="color:${SEV[selI.sev].c}">⚠ #${list.indexOf(selI) + 1} ${esc(selI.title)} — lỗi toàn ảnh</b>` : '');
+  $('#hint').textContent = S.draw ? 'Kéo chuột để khoanh vùng cần sửa' : (live(it).length ? (S.overlay ? 'Space: xem ảnh sạch · lăn chuột: zoom · kéo: di chuyển' : 'Đang ẩn khung lỗi — Space để hiện lại') : '');
+}
+
+// ---------- panel chi tiết ----------
+function renderDetail(it) {
+  const d = D(it.id); const list = eff(it);
+  const sw = (it.palette || []).map((p) => `<i style="flex:${Math.max(p.pct, 2)};background:${p.hex}" title="${p.hex} · ${p.pct}%"></i>`).join('');
+  const issues = list.map((x, n) => {
+    const col = SEV[x.sev].c, act = S.sel === x.id;
+    return `<div class="issue${act ? ' act' : ''}${x.state === 'dismiss' ? ' dis' : ''}" style="--c:${col}" data-iid="${x.id}">
+      <div class="hd"><div class="num">${n + 1}</div><div class="tt">${esc(x.title)}</div><span class="pill" style="color:${col};border-color:${col}">${SEV[x.sev].n}</span></div>
+      <div class="row" style="margin-top:5px"><span class="pill">${TYPE[x.type] || x.type}</span><span class="pill">${SRC[x.src] || x.src}</span>${x.boxes.length ? `<span class="pill">${x.boxes.length} vùng</span>` : '<span class="pill">toàn ảnh</span>'}${x.related ? `<a href="#" class="pill" data-open="${x.related}" style="color:var(--acc)">mở file trùng ↗</a>` : ''}</div>
+      <p>${esc(x.msg)}</p>${x.fix ? `<p class="fx">${esc(x.fix)}</p>` : ''}
+      ${x.manual ? `<input data-mnote="${x.id}" value="${esc(x.msg)}" placeholder="Mô tả việc cần sửa…" style="margin-top:6px;background:#0b0f19;border:1px solid var(--line);border-radius:6px;padding:4px 8px;width:100%">` : ''}
+      <div class="conf" title="Độ tin cậy ${Math.round((x.conf ?? 0.7) * 100)}%"><i style="width:${(x.conf ?? 0.7) * 100}%"></i></div>
+      ${act && x.boxes.length ? `<canvas class="crop" data-crop="${x.id}"></canvas>` : ''}
+      <div class="acts"><button class="y${x.state === 'confirm' ? ' on' : ''}" data-v="confirm" data-i="${x.id}">✔ Đúng lỗi <kbd>Y</kbd></button><button class="n${x.state === 'dismiss' ? ' on' : ''}" data-v="dismiss" data-i="${x.id}">✕ Bỏ qua <kbd>X</kbd></button>${x.boxes.length ? `<button data-dl="${x.id}">⬇ Crop</button>` : ''}${x.manual ? `<button data-rm="${x.id}">Xóa</button>` : ''}</div></div>`;
+  }).join('');
+  const sizes = [32, 48, 64, 96].filter((s) => it.role !== 'asset' || Math.max(it.w, it.h) >= 24).map((s) => { const k = Math.min(1, s / Math.max(it.w, it.h)) * (Math.max(it.w, it.h) < s ? 1 : 1); const w = Math.round(it.w * (s / Math.max(it.w, it.h))), h = Math.round(it.h * (s / Math.max(it.w, it.h))); return `<img src="${enc(it.rel)}" width="${w}" height="${h}" title="${s}px">`; });
+  const refs = (it.refs || []).map((r) => `<img src="/thumbs/${r}.webp" data-cmp="${r}" title="${esc(S.by[r].rel)} — bấm để đối chiếu">`).join('');
+  $('#detail').innerHTML = `
+    <div class="sec"><div style="font-weight:700;font-size:15px;word-break:break-all">${esc(it.name)}</div>
+      <div class="mini" style="word-break:break-all">${esc(it.rel)}</div>
+      <div class="meta" style="margin-top:8px"><span>Kích thước</span><span>${it.w}×${it.h}px · ${it.format || ''}</span><span>Dung lượng</span><span>${(it.bytes / 1024).toFixed(0)} KB</span><span>Nền trong suốt</span><span>${it.hasTransparency ? 'Có' : it.hasAlpha ? 'Kênh alpha nhưng không có vùng trong' : 'Không'}</span>${it.families ? `<span>Họ màu</span><span>${it.families}</span>` : ''}</div>
+      ${sw ? `<div class="sw" title="Màu chủ đạo">${sw}</div>` : ''}</div>
+    <div class="sec"><h3>Quyết định <span class="mini"><kbd>A</kbd> <kbd>R</kbd> <kbd>S</kbd></span></h3>
+      <div class="decide"><button class="ok${d.status === 'approved' ? ' on' : ''}" data-s="approved">✔ Duyệt</button><button class="fix${d.status === 'fix' ? ' on' : ''}" data-s="fix">✎ Cần sửa</button><button class="skip${d.status === 'skip' ? ' on' : ''}" data-s="skip">⏭ Bỏ qua</button></div>
+      <textarea id="note" rows="2" placeholder="Ghi chú cho họa sĩ (tùy chọn)…" style="margin-top:8px">${esc(d.note)}</textarea></div>
+    <div class="sec"><h3>Điểm cần xem (${list.filter((x) => x.state !== 'dismiss').length}/${list.length}) <button id="addBox" style="padding:1px 8px;font-size:11px">＋ khoanh tay</button></h3>
+      ${issues || '<div class="empty" style="padding:14px 4px;text-align:left">Không phát hiện lỗi tự động. Vẫn nên nhìn bằng mắt, hoặc khoanh tay nếu thấy vấn đề.</div>'}</div>
+    <div class="sec"><h3>Cỡ hiển thị thực tế</h3>
+      <div class="sizes"><div class="bx" style="background:#16264a">${sizes.join('')}</div><div class="bx" style="background:#f1ede2">${sizes.join('')}</div></div>
+      <div class="mini" style="margin-top:6px">Kiểm tra nhận ra hình ở cỡ nhỏ trên nền tối và sáng.</div></div>
+    ${refs ? `<div class="sec"><h3>Mẫu tham khảo của nhóm</h3><div class="refs">${refs}</div></div>` : ''}`;
+  drawCrops();
+}
+function cropRect(b, it) { const px = Math.max(10, b[2] * 0.35, b[3] * 0.35); const x = Math.max(0, b[0] - px), y = Math.max(0, b[1] - px); return [x, y, Math.min(it.w, b[0] + b[2] + px) - x, Math.min(it.h, b[1] + b[3] + px) - y]; }
+function renderCrop(cv, x, scaleMax) {
+  const it = S.by[S.cur], img = $('#imgA'); if (!img || !img.complete || !img.naturalWidth) return false;
+  const bs = x.boxes, u = bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[0] + b[2]), Math.max(a[3], b[1] + b[3])], [1e9, 1e9, -1, -1]);
+  const r = cropRect([u[0], u[1], u[2] - u[0], u[3] - u[1]], it), sc = Math.min(scaleMax / r[2], scaleMax / r[3], 6);
+  cv.width = Math.round(r[2] * sc); cv.height = Math.round(r[3] * sc); const c = cv.getContext('2d'); c.imageSmoothingEnabled = sc < 2;
+  c.drawImage(img, r[0], r[1], r[2], r[3], 0, 0, cv.width, cv.height);
+  c.strokeStyle = SEV[x.sev].c; c.lineWidth = 2.5; bs.forEach((b) => c.strokeRect((b[0] - r[0]) * sc, (b[1] - r[1]) * sc, b[2] * sc, b[3] * sc)); cv.dataset.ready = 1; return true;
+}
+function drawCrops() { const it = S.by[S.cur]; if (!it) return; const list = eff(it); document.querySelectorAll('canvas.crop').forEach((cv) => { const x = list.find((y) => y.id === cv.dataset.crop); if (x) renderCrop(cv, x, 340); }); }
+function selectIssue(id) {
+  const it = S.by[S.cur]; S.sel = S.sel === id ? null : id; const x = eff(it).find((y) => y.id === S.sel);
+  renderDetail(it);
+  if (x && x.boxes.length) { const u = x.boxes.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[0] + b[2]), Math.max(a[3], b[1] + b[3])], [1e9, 1e9, -1, -1]); focusBox([u[0], u[1], u[2] - u[0], u[3] - u[1]]); }
+  else if (!x) resetView(false); else layout();
+  document.querySelector('.issue.act')?.scrollIntoView({ block: 'nearest' });
+}
+function setIssueState(id, v) {
+  const it = S.by[S.cur], d = D(it.id), m = d.manual.find((y) => y.id === id);
+  if (m) m.state = v; else { const cur = d.iss[id]?.v; d.iss[id] = { ...(d.iss[id] || {}), v: cur === v ? '' : v }; }
+  save(); renderDetail(it); layout(); renderList(); renderProgress();
+}
+function decide(s, advance) {
+  const it = S.by[S.cur]; if (!it) return; const d = D(it.id); d.status = d.status === s ? '' : s; d.ts = Date.now(); save();
+  renderDetail(it); renderList(); renderProgress(); if (advance && d.status) go(1);
+}
+function go(dir) {
+  const i = S.view.findIndex((v) => v.id === S.cur); const n = S.view[Math.max(0, Math.min(S.view.length - 1, (i < 0 ? 0 : i + dir)))];
+  if (n) { select(n.id); }
+}
+
+// ---------- khoanh tay ----------
+function toggleDraw(on) { S.draw = on ?? !S.draw; $('#bDraw').classList.toggle('on', S.draw); $('#paneA').classList.toggle('drawing', S.draw); renderOverlay(); }
+function initDrag() {
+  const pane = $('#paneA'); let mode = null, st = null, tmp = null;
+  const toImg = (e) => { const it = S.by[S.cur], r = pane.getBoundingClientRect(), [pw, ph] = paneBox(pane), k = S.k, tx = (pw - it.w * k) / 2 + S.px * pw, ty = (ph - it.h * k) / 2 + S.py * ph; return [(e.clientX - r.left - tx) / k, (e.clientY - r.top - ty) / k]; };
+  const onDown = (e, p) => { if (e.button !== 0 || !S.cur) return; if (p === pane && S.draw) { mode = 'draw'; st = toImg(e); tmp = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); tmp.setAttribute('fill', 'rgba(167,139,250,.25)'); tmp.setAttribute('stroke', '#a78bfa'); tmp.setAttribute('stroke-width', 2); tmp.setAttribute('vector-effect', 'non-scaling-stroke'); $('#svgA').appendChild(tmp); }
+    else { mode = 'pan'; st = [e.clientX, e.clientY, p]; p.style.cursor = 'grabbing'; } p.setPointerCapture(e.pointerId); };
+  const onMove = (e) => {
+    if (mode === 'pan') { const [x, y, p] = st, [pw, ph] = paneBox(p); S.px += (e.clientX - x) / pw; S.py += (e.clientY - y) / ph; st = [e.clientX, e.clientY, p]; S.transition = false; layout(); }
+    else if (mode === 'draw') { const c = toImg(e), x = Math.min(st[0], c[0]), y = Math.min(st[1], c[1]); tmp.setAttribute('x', x); tmp.setAttribute('y', y); tmp.setAttribute('width', Math.abs(c[0] - st[0])); tmp.setAttribute('height', Math.abs(c[1] - st[1])); }
+  };
+  const onUp = (e, p) => {
+    if (mode === 'draw') { const c = toImg(e), it = S.by[S.cur], x = Math.max(0, Math.min(st[0], c[0])), y = Math.max(0, Math.min(st[1], c[1])), w = Math.min(it.w - x, Math.abs(c[0] - st[0])), h = Math.min(it.h - y, Math.abs(c[1] - st[1]));
+      tmp.remove(); if (w > 4 && h > 4) { const d = D(it.id), id = it.id + '-m' + Date.now().toString(36); d.manual.push({ id, type: 'manual', sev: 'major', title: 'Vùng cần sửa (khoanh tay)', msg: '', fix: '', boxes: [[Math.round(x), Math.round(y), Math.round(w), Math.round(h)]], state: 'confirm' }); S.sel = id; save(); toggleDraw(false); renderDetail(it); renderList(); layout(); setTimeout(() => document.querySelector(`[data-mnote="${id}"]`)?.focus(), 30); } }
+    mode = null; p.style.cursor = '';
+  };
+  for (const p of [pane, $('#paneB')]) { p.addEventListener('pointerdown', (e) => onDown(e, p)); p.addEventListener('pointermove', onMove); p.addEventListener('pointerup', (e) => onUp(e, p)); p.addEventListener('wheel', (e) => wheelZoom(e, p), { passive: false }); p.addEventListener('dblclick', () => resetView(false)); }
+  // click vào khung lỗi trên ảnh để chọn lỗi
+  pane.addEventListener('click', (e) => { if (S.draw || !S.overlay) return; const it = S.by[S.cur], [x, y] = toImg(e); const hit = eff(it).filter((i) => i.state !== 'dismiss').find((i) => i.boxes.some((b) => x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3])); if (hit && hit.id !== S.sel && Math.abs(S.dragMoved || 0) < 3) selectIssue(hit.id); });
+  const sb = $('#slideBar'); let sl = false;
+  sb.addEventListener('pointerdown', (e) => { sl = true; sb.setPointerCapture(e.pointerId); });
+  sb.addEventListener('pointermove', (e) => { if (!sl) return; const it = S.by[S.cur], r = pane.getBoundingClientRect(), [pw] = paneBox(pane), k = S.k, tx = (pw - it.w * k) / 2 + S.px * pw; S.slidePct = Math.max(0, Math.min(100, ((e.clientX - r.left - tx) / (it.w * k)) * 100)); const im = $('#imgSlide'); if (im) im.style.clipPath = `inset(0 0 0 ${S.slidePct}%)`; layout(); });
+  sb.addEventListener('pointerup', () => (sl = false));
+}
+
+// ---------- tổng quan ----------
+function renderOverview() {
+  const A = S.items.filter((i) => i.role === 'asset'), withIss = A.filter((i) => live(i).length);
+  const stc = { approved: 0, fix: 0, skip: 0, pending: 0 }; A.forEach((i) => stc[S.dec[i.id]?.status || 'pending']++);
+  const cats = [...new Set(A.map((i) => i.cat))].map((c) => { const a = A.filter((i) => i.cat === c); const e = a.filter((i) => live(i).length); const st = { approved: 0, fix: 0, skip: 0, pending: 0 }; a.forEach((i) => st[S.dec[i.id]?.status || 'pending']++); const sv = { blocker: 0, major: 0, minor: 0 }; a.forEach((i) => live(i).forEach((x) => sv[x.sev]++)); return { c, n: a.length, e: e.length, st, sv }; }).sort((a, b) => b.n - a.n);
+  const types = {}; A.forEach((i) => live(i).forEach((x) => (types[x.type] = (types[x.type] || 0) + 1))); const tmax = Math.max(1, ...Object.values(types));
+  const top = [...A].sort((a, b) => score(b) - score(a)).slice(0, 10);
+  const bar = (parts) => `<div class="bar">${parts.map(([v, c]) => `<i style="width:${v}%;background:${c}"></i>`).join('')}</div>`;
+  $('#overview').innerHTML = `
+    <div class="grid4"><div class="card"><b>${A.length}</b><span>asset (không tính ảnh tham khảo)</span></div><div class="card"><b>${withIss.length}</b><span>asset có điểm cần xem (${Math.round(withIss.length / A.length * 100)}%)</span></div>
+    <div class="card"><b style="color:var(--fix)">${stc.fix}</b><span>đã chốt cần sửa</span></div><div class="card"><b style="color:var(--ok)">${stc.approved}</b><span>đã duyệt · ${stc.skip} bỏ qua</span></div></div>
+    <div class="two"><div><h2>Theo hạng mục — mức độ lỗi</h2><div class="bars">${cats.map((c) => { const t = Math.max(1, c.sv.blocker + c.sv.major + c.sv.minor); return `<div class="r"><span>${esc(c.c)} <span class="mini">(${c.n})</span></span>${bar([[c.sv.blocker / t * 100, SEV.blocker.c], [c.sv.major / t * 100, SEV.major.c], [c.sv.minor / t * 100, SEV.minor.c]])}<span class="mini">${c.e}/${c.n} có lỗi · ${c.sv.blocker + c.sv.major + c.sv.minor} lỗi</span></div>`; }).join('')}</div>
+      <h2>Theo hạng mục — tiến độ review</h2><div class="bars">${cats.map((c) => `<div class="r"><span>${esc(c.c)}</span>${bar([[c.st.approved / c.n * 100, 'var(--ok)'], [c.st.fix / c.n * 100, 'var(--fix)'], [c.st.skip / c.n * 100, 'var(--skip)']])}<span class="mini">${c.st.approved} duyệt · ${c.st.fix} sửa · ${c.st.pending} chưa</span></div>`).join('')}</div></div>
+    <div><h2>Loại lỗi hay gặp</h2><div class="bars">${Object.entries(types).sort((a, b) => b[1] - a[1]).map(([t, n]) => `<div class="r"><span>${TYPE[t] || t}</span>${bar([[n / tmax * 100, 'var(--acc)']])}<span class="mini">${n} lỗi</span></div>`).join('')}</div>
+      <h2>10 asset cần chú ý nhất</h2>${top.map((i) => `<div class="it" data-goto="${i.id}"><div class="th"><img src="/thumbs/${i.id}.webp"></div><div class="mt"><div class="nm">${esc(i.name)}</div><div class="pt">${esc(i.cat)} / ${esc(i.group)}</div></div><span class="mini">${live(i).length} lỗi</span></div>`).join('')}</div></div>`;
+}
+function setTab(t) { S.tab = t; $('#tabR').classList.toggle('on', t === 'R'); $('#tabO').classList.toggle('on', t === 'O'); ['#left', '#center', '#right'].forEach((s) => ($(s).style.display = t === 'R' ? '' : 'none')); $('#overview').style.display = t === 'O' ? 'block' : 'none'; if (t === 'O') renderOverview(); else layout(); }
+
+// ---------- xuất ----------
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+function exportReport() {
+  const fixes = S.items.filter((i) => S.dec[i.id]?.status === 'fix'); const rows = [];
+  fixes.forEach((i) => { const d = S.dec[i.id]; const l = live(i).filter((x) => x.state === 'confirm' || (!x.state && !x.manual) || x.manual); if (!l.length) rows.push({ i, title: d.note || 'Cần sửa (xem ghi chú)', sev: '', box: '', fix: d.note || '' }); l.forEach((x) => rows.push({ i, title: x.title + (x.manual && x.msg ? ': ' + x.msg : ''), sev: SEV[x.sev].n, box: x.boxes.map((b) => `(${b.join(', ')})`).join(' '), fix: x.fix || x.msg || '' })); });
+  const date = new Date().toLocaleDateString('vi-VN');
+  let md = `# Báo cáo review art · ${date}\n\n**Phạm vi:** ${S.items.filter((i) => i.role === 'asset').length} asset đã quét tự động; ${Object.values(S.dec).filter((d) => d.status).length} asset đã được người duyệt quyết định; ${fixes.length} asset cần sửa.\n\n`;
+  md += `| Asset | Hạng mục | Điểm cần sửa | Ưu tiên | Vùng (x, y, w, h px) | Việc cần làm |\n| --- | --- | --- | --- | --- | --- |\n`;
+  rows.sort((a, b) => ['Chặn vòng', 'Ưu tiên', 'Tinh chỉnh', ''].indexOf(a.sev) - ['Chặn vòng', 'Ưu tiên', 'Tinh chỉnh', ''].indexOf(b.sev));
+  rows.forEach((r) => { md += `| ${r.i.name} | ${r.i.cat}/${r.i.group} | ${r.title} | ${r.sev} | ${r.box} | ${(r.fix || '').replace(/\|/g, '/')} |\n`; });
+  const notes = fixes.filter((i) => S.dec[i.id].note); if (notes.length) { md += `\n## Ghi chú theo asset\n`; notes.forEach((i) => (md += `- **${i.rel}**: ${S.dec[i.id].note}\n`)); }
+  const csv = '﻿asset,duong_dan,hang_muc,diem_can_sua,uu_tien,vung,viec_can_lam\n' + rows.map((r) => [r.i.name, r.i.rel, r.i.cat, r.title, r.sev, r.box, r.fix].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  download('bao-cao-review-art.md', md, 'text/markdown'); download('bao-cao-review-art.csv', csv, 'text/csv'); toast(`Đã xuất ${rows.length} dòng (.md + .csv) cho ${fixes.length} asset cần sửa`);
+}
+function dlCrop(id) { const x = eff(S.by[S.cur]).find((y) => y.id === id); if (!x) return; const cv = document.createElement('canvas'); if (!renderCrop(cv, x, 900)) return; cv.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = S.by[S.cur].name.replace(/\.\w+$/, '') + '_' + (x.type || 'loi') + '.png'; a.click(); }); }
+let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => (t.style.display = 'none'), 3200); }
+
+// ---------- sự kiện ----------
+$('#q').oninput = $('#cat').onchange = $('#stat').onchange = $('#sort').onchange = $('#onlyErr').onchange = $('#showRef').onchange = () => applyFilters();
+$('#hideLow').onchange = () => { applyFilters(); if (S.cur) { renderDetail(S.by[S.cur]); layout(); } };
+$('#sevChips').onclick = (e) => { const c = e.target.closest('.chip'); if (!c) return; S.sevOn[c.dataset.sev] = !S.sevOn[c.dataset.sev]; c.classList.toggle('on'); applyFilters(); };
+$('#list').onclick = (e) => { const r = e.target.closest('.it'); if (!r) return; if (e.shiftKey && S.cur && r.dataset.id !== S.cur) { S.cmp = r.dataset.id; buildCmpOptions(S.by[S.cur]); setCmp(S.cmp); } else select(r.dataset.id); };
+$('#detail').onclick = (e) => {
+  const t = e.target;
+  if (t.dataset.s) return decide(t.dataset.s);
+  if (t.dataset.v) { e.stopPropagation(); return setIssueState(t.dataset.i, t.dataset.v); }
+  if (t.dataset.dl) { e.stopPropagation(); return dlCrop(t.dataset.dl); }
+  if (t.dataset.rm) { e.stopPropagation(); const d = D(S.cur); d.manual = d.manual.filter((m) => m.id !== t.dataset.rm); if (S.sel === t.dataset.rm) S.sel = null; save(); renderDetail(S.by[S.cur]); layout(); renderList(); return; }
+  if (t.dataset.open) { e.preventDefault(); e.stopPropagation(); $('#onlyErr').checked = false; const id = t.dataset.open; if (!S.view.some((v) => v.id === id)) applyFilters(); return select(id); }
+  if (t.dataset.cmp) { S.cmp = t.dataset.cmp; buildCmpOptions(S.by[S.cur]); return setCmp(S.cmp); }
+  if (t.id === 'addBox') return toggleDraw(true);
+  if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return;
+  const iss = t.closest('.issue'); if (iss) selectIssue(iss.dataset.iid);
+};
+$('#detail').oninput = (e) => {
+  const t = e.target; if (t.id === 'note') { D(S.cur).note = t.value; save(); }
+  else if (t.dataset.mnote) { const m = D(S.cur).manual.find((y) => y.id === t.dataset.mnote); if (m) { m.msg = t.value; m.fix = t.value; save(); } }
+};
+$('#bOverlay').onclick = () => { S.overlay = !S.overlay; $('#bOverlay').classList.toggle('on', S.overlay); $('#bOverlay').textContent = S.overlay ? 'Hiện khung lỗi' : 'Đang ẩn khung lỗi'; renderOverlay(); };
+$('#bDim').onclick = () => { S.dim = !S.dim; $('#bDim').classList.toggle('on', S.dim); renderOverlay(); };
+$('#bDraw').onclick = () => toggleDraw();
+$('#bFit').onclick = () => resetView(false); $('#b100').onclick = () => resetView(true);
+$('#bBg').onclick = () => { S.bg = (S.bg + 1) % BGS.length; setBg(); };
+$('#cmp').onchange = (e) => setCmp(e.target.value);
+$('#bSlide').onclick = () => { S.slide = !S.slide; const keep = S.cmp; if (keep) { loadStage(S.by[S.cur]); } else $('#bSlide').classList.toggle('on', S.slide); };
+$('#tabR').onclick = () => setTab('R'); $('#tabO').onclick = () => setTab('O');
+$('#overview').onclick = (e) => { const g = e.target.closest('[data-goto]'); if (g) { $('#onlyErr').checked = false; applyFilters(); setTab('R'); select(g.dataset.goto); } };
+$('#btnExport').onclick = exportReport; $('#btnHelp').onclick = () => $('#dlgHelp').showModal();
+$('#btnRescan').onclick = async () => { toast('Đang quét lại…'); try { const r = await fetch('/api/rescan', { method: 'POST' }); const t = await r.text(); if (!r.ok) throw new Error(t); const cur = S.cur; await load(); if (cur && S.by[cur]) select(cur); toast('Đã quét lại: ' + (t.match(/Xong[^\n]*/) || ['xong'])[0]); } catch (e) { toast('Quét lỗi: ' + e.message); } };
+addEventListener('resize', layout);
+addEventListener('keydown', (e) => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName) || e.ctrlKey || e.metaKey || $('#dlgHelp').open) return;
+  const k = e.key.toLowerCase();
+  if (S.tab !== 'R') return;
+  if (k === 'j' || k === 'arrowdown') { e.preventDefault(); go(1); }
+  else if (k === 'k' || k === 'arrowup') { e.preventDefault(); go(-1); }
+  else if (k === 'a') decide('approved', true); else if (k === 'r') decide('fix', true); else if (k === 's') decide('skip', true);
+  else if (k === ' ') { e.preventDefault(); $('#bOverlay').click(); }
+  else if (k === 'f') resetView(false); else if (k === '1' && e.shiftKey) resetView(true); else if (k === 'b') $('#bBg').click();
+  else if (k === 'c') { const it = S.by[S.cur]; if (S.cmp) setCmp(null); else { const o = $('#cmp').options[1]; if (o) { S.cmp = o.value; setCmp(S.cmp); } } }
+  else if (k === 'n') toggleDraw(); else if (k === 'escape') { S.sel = null; toggleDraw(false); renderDetail(S.by[S.cur]); resetView(false); }
+  else if (k === 'y' && S.sel) setIssueState(S.sel, 'confirm'); else if (k === 'x' && S.sel) setIssueState(S.sel, 'dismiss');
+  else if (/^[1-9]$/.test(k)) { const x = eff(S.by[S.cur])[+k - 1]; if (x) selectIssue(x.id); }
+});
+initDrag(); load();
+</script>
+</body>
+</html>
