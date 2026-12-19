@@ -18,12 +18,21 @@ export type Outcome = typeof outcomes[number];
 export type Priority = typeof priorities[number];
 export type RuleState = typeof ruleStates[number];
 
+export function reviewKind(assetKind: Kind, regionKind?: Kind): Kind {
+  return !regionKind || regionKind === 'Chưa phân loại' ? assetKind : regionKind;
+}
+
+export function artReviewScope(kind: Kind) {
+  if (kind === 'Nhân vật' || kind === 'Icon' || kind === 'Art Effect') return 'standalone';
+  if (kind === 'UI thuần' || kind === 'UI có nhân vật' || kind === 'Background' || kind === 'Font / Text') return 'contextual';
+}
+
 export const criteria = {
   shape: 'Cấu trúc, shape và silhouette',
   perspective: 'Tỷ lệ, pose và phối cảnh',
   detail: 'Phân cấp khối và mật độ chi tiết',
   render: 'Render, ánh sáng và chất liệu',
-  icon: 'Nhận diện icon ở kích thước game',
+  icon: 'Nhận diện icon khi thu nhỏ',
   layout: 'Bố cục, căn lề và phân cấp chữ',
   economy: 'Giá, tiền tệ và phần thưởng',
   interaction: 'Hành động và trạng thái UI',
@@ -38,7 +47,7 @@ export const guidance: Record<Criterion, string> = {
   perspective: 'Kiểm tra khớp, tỷ lệ, pose, góc nhìn và phối cảnh.',
   detail: 'Kiểm tra phân cấp khối, vùng gom hoặc giản lược chi tiết.',
   render: 'Đối chiếu dấu hiệu chất liệu, hướng sáng, cạnh bóng và highlight.',
-  icon: 'Ở kích thước hiển thị trong game, người chơi có nhìn ra vật phẩm và phân biệt với icon khác không? Xem hình dáng, viền và chi tiết chính khi thu nhỏ. Xét khoảng đệm của ô khi có ảnh trong game.',
+  icon: 'Xem hình dáng, đường viền và chi tiết chính còn dễ nhận ra đến đâu khi thu nhỏ icon. Để xem icon trên nền hoặc trong ô vật phẩm, review ảnh màn hình ở mục UI hoặc Background.',
   layout: 'Kiểm tra lề, hàng/cột, nhịp khoảng cách, phần tử lặp lại, phân cấp chữ và mục tiêu màn.',
   economy: 'Phân biệt giá mua, giá bán, loại tiền, lượng nhận và giảm giá. Chỉ đúng vùng dễ nhầm.',
   interaction: 'Xét khả năng nhận ra nút, trạng thái chọn, thông báo, cảnh báo và phần thưởng có thể nhận.',
@@ -46,6 +55,12 @@ export const guidance: Record<Criterion, string> = {
   contrast: 'Xét toàn màn và vùng ngay sau thành phần. Tìm điểm sáng, cạnh nền, VFX che silhouette hoặc chi tiết quanh chữ. Đối chiếu các layer nếu có.',
   color: 'Xét vai trò màu, sáng tối, bão hòa, ấm lạnh, diện tích điểm nhấn và vùng cần nhường chú ý.',
 };
+
+export function reviewCriterion(kind: Kind, criterion: Criterion) {
+  return kind === 'Art Effect' && criterion === 'contrast'
+    ? {label:'Tương phản trong hiệu ứng',hint:'Xem vùng sáng chính, đường bao và độ tách giữa các lớp của hiệu ứng.'}
+    : {label:criteria[criterion],hint:guidance[criterion]};
+}
 const character: Criterion[] = ['shape', 'perspective', 'detail', 'render', 'color'];
 const ui: Criterion[] = ['layout', 'economy', 'interaction', 'event', 'contrast', 'color'];
 export function criteriaFor(kind: Kind): Criterion[] {
@@ -78,9 +93,13 @@ export type Rule = {
   lesson: string; authorNote: string; afterId: string; beforeId: string; region: Region | null;
   beforeRegion: Region | null; colors: Swatch[]; sourceIds: string[]; created: string; approvalId: string;
 };
+export function hasStandaloneSubject(asset: Pick<Asset, 'kind'> | undefined, region: Region | null, kind: Kind) {
+  return !!asset && (asset.kind === kind || region?.kind === kind);
+}
 export type Finding = {
   id: string; criterion: Criterion; outcome: Outcome; priority: Priority; region: Region | null;
   category?: FindingCategory;
+  inTicket?: boolean;
   demoPlan?: FindingDemoPlan;
   observation: string; hypothesis: string; impact: string; action: string; verify: string; sourceIds: string[];
   state: 'Đề xuất AI' | 'Góp ý thủ công' | 'Đã xác nhận' | 'Đã bác'; reason: string;
@@ -95,10 +114,11 @@ export const defaultComparisonThreshold = 85;
 export const standaloneIconPreviewSize = 64;
 export type ComparisonPoints = Record<keyof typeof comparisonRubric,number>;
 export type ComparisonEvidence = Record<keyof typeof comparisonRubric,string>;
-export type ComparisonScope = 'standalone-icon';
+export type ComparisonScope = 'standalone-icon' | 'standalone-art';
 export type ComparisonScore = { threshold:number; total:number|null; points:ComparisonPoints|null; summary:string; guide?:string; evidence?:ComparisonEvidence; scope?:ComparisonScope };
 export function comparisonLabel(key:keyof typeof comparisonRubric,scope?:ComparisonScope) {
-  return key==='inGame'&&scope==='standalone-icon'?'Độ rõ khi thu nhỏ':comparisonRubric[key].label;
+  if(key!=='inGame'||!scope)return comparisonRubric[key].label;
+  return scope==='standalone-icon'?'Độ rõ khi thu nhỏ':'Độ rõ của artwork';
 }
 export function findingCategory(finding: Finding): FindingCategory {
   if (finding.state === 'Đã bác') return 'unclassified';
@@ -107,6 +127,12 @@ export function findingCategory(finding: Finding): FindingCategory {
   if (finding.outcome === 'Cần xem lại') return 'fix';
   if (finding.outcome === 'Chưa có chuẩn nội bộ' && finding.action) return 'suggestion';
   return 'unclassified';
+}
+export function canRequestFix(f:Finding) {
+  return !f.resolvedOn && ['fix','suggestion'].includes(findingCategory(f));
+}
+export function requestedFix(f:Finding) {
+  return canRequestFix(f) && (f.inTicket ?? (f.state==='Đã xác nhận' && f.outcome==='Cần xem lại'));
 }
 export type ReviewProvider = 'openai' | 'codex';
 export type CodexModel = { id: string; label: string; default: boolean };
@@ -127,22 +153,6 @@ export type Workspace = { assets: Asset[]; rules: Rule[]; reviews: Review[]; app
 export function activeAssets(assets: Asset[], trash: TrashEntry[]) {
   const hidden = new Set(trash.map(entry=>entry.groupId));
   return assets.filter(asset=>!hidden.has(asset.groupId));
-}
-
-export function comparisonCandidates(assets: Asset[], source: Asset, kind: Kind) {
-  const latestByGroup = new Map<string, Asset>();
-  for (const candidate of assets) {
-    if (candidate.groupId === source.groupId) continue;
-    const latest = latestByGroup.get(candidate.groupId);
-    if (!latest || orderVersions(candidate,latest)<0) latestByGroup.set(candidate.groupId,candidate);
-  }
-  const context = [source.screen,source.style,source.game].map(fold);
-  const rank = (candidate:Asset) => {
-    const other = [candidate.screen,candidate.style,candidate.game].map(fold);
-    return (kind!=='Chưa phân loại'&&candidate.kind===kind?8:0) +
-      context.filter((value,index)=>value&&value===other[index]).length;
-  };
-  return Array.from(latestByGroup.values()).sort((a,b)=>rank(b)-rank(a)||b.created.localeCompare(a.created)||a.id.localeCompare(b.id));
 }
 
 export function suitableRules(rules: Rule[], asset: Asset, kind: Kind, criterion: Criterion) {

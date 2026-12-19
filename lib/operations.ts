@@ -3,7 +3,7 @@ import { readFile, writeFile, unlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
 import { all, artworkTrash, db, getRecord, imageDir, isArtworkTrashed, save, transaction } from './db';
-import { activeAssets, comparisonRubric, criteriaFor, defaultComparisonThreshold, findingCategories, kinds, orderVersions, outcomes, priorities, relationRoles, ruleStates, stages, suitableRules, type Approval, type Asset, type ComparisonPoints, type ComparisonScore, type Criterion, type Finding, type FindingDemoResult, type Region, type Review, type Rule } from './domain';
+import { activeAssets, canRequestFix, requestedFix, artReviewScope, comparisonRubric, criteriaFor, defaultComparisonThreshold, findingCategories, hasStandaloneSubject, kinds, orderVersions, outcomes, priorities, relationRoles, reviewKind, ruleStates, stages, suitableRules, type Approval, type Asset, type ComparisonPoints, type ComparisonScore, type Criterion, type Finding, type FindingDemoResult, type Region, type Review, type Rule } from './domain';
 import { InputError, criterionOf, fields, findingDemoOf, findingOf, idOf, list, now, num, one, regionOf, str, unit, type Fields } from './input';
 import { aiReview, planFindingDemo, proposeLesson, recognize, scoreComparison } from './vision';
 import { cancelCodexLogin, checkCodex, startCodexLogin } from './codex-review';
@@ -115,9 +115,11 @@ function getTarget(body: Fields) {
   const region = asset.regions.find(r=>r.id===regionId) || null;
   if (regionId && !region) throw new InputError('Vùng này đã thay đổi. Hãy chọn lại vùng.');
   const criterion = criterionOf(body.criterion);
-  const kind = region?.kind || asset.kind;
+  const kind = reviewKind(asset.kind,region?.kind);
   if (!criteriaFor(kind).includes(criterion)) throw new InputError('Tiêu chí này không áp dụng cho loại vùng đã chọn.');
-  const eligible = suitableRules(availableRules(),asset,kind,criterion);
+  const standalone=artReviewScope(kind)==='standalone';
+  const eligible = suitableRules(availableRules(),asset,kind,criterion)
+    .filter(rule=>!standalone||hasStandaloneSubject(getRecord('assets',rule.afterId),rule.region,kind));
   const refs = body.referenceIds === undefined ? eligible.slice(0,3) : eligible.filter(r=>list(body.referenceIds,6).includes(r.id)).slice(0,6);
   return {asset,region,criterion,refs};
 }
@@ -127,7 +129,8 @@ function writeReview(asset: Asset, region: Region | null, criterion: Criterion, 
     if (refs.some(ref=>!getRecord('rules',ref.id)||!getRecord('assets',ref.afterId)||(ref.beforeId&&!getRecord('assets',ref.beforeId)))) {
       throw new InputError('Mẫu đối chiếu đã thay đổi trong lúc review. Hãy chọn lại mẫu rồi thử lại.',409);
     }
-    const context={...asset,relations:asset.relations.filter(link=>getRecord('assets',link.assetId))};
+    const standaloneInference=inference&&artReviewScope(reviewKind(asset.kind,region?.kind))==='standalone';
+    const context={...asset,relations:standaloneInference?[]:asset.relations.filter(link=>getRecord('assets',link.assetId))};
     const review: Review = {
       id:randomUUID(),assetId:asset.id,region,criterion,references:refs,findings,
       origin:inference?'AI':'Thủ công',context,model:inference?.model || '',provider:inference?.provider,created:now(),comparison,
@@ -290,7 +293,8 @@ export async function operate(action: string, body: Fields) {
   if (action==='scoreComparison') {
     const threshold=body.threshold===undefined?defaultComparisonThreshold:num(body.threshold,NaN);
     if (!Number.isInteger(threshold)||threshold<0||threshold>100) throw new InputError('Ngưỡng đạt phải là số nguyên từ 0 đến 100.');
-    const {asset,region,criterion,refs}=getTarget({...body,referenceIds:[idOf(body.referenceId)]});
+    const scoreTarget=body.referenceId===undefined?{...body,referenceIds:undefined}:{...body,referenceIds:[idOf(body.referenceId)]};
+    const {asset,region,criterion,refs}=getTarget(scoreTarget);
     if (!refs.length) throw new InputError('Hãy chọn một mẫu đã duyệt phù hợp để chấm điểm.');
     const previous=all('reviews').filter(r=>r.assetId===asset.id&&r.criterion===criterion&&r.region?.id===region?.id&&
       r.references[0]?.id===refs[0].id&&r.comparison?.guide).sort((a,b)=>b.created.localeCompare(a.created))[0];
@@ -323,10 +327,15 @@ export async function operate(action: string, body: Fields) {
     const report = await aiReview(asset,region,criterion,refs);
     const findings = list(report.value.findings,6).flatMap(raw=>{
       const value = fields(raw);
-      if (asset.kind==='Icon'&&(value.edgeBasis==='canvas-only'||(value.edgeBasis==='game-clipped'&&!report.gameScreenshot))) return [];
+      if (report.icon&&(value.edgeBasis==='canvas-only'||value.edgeBasis==='game-clipped'||(report.crop&&value.edgeBasis==='source-truncated'))) return [];
       let location = region;
       if (value.region) {try {
-        const proposed = regionOf(value.region);
+        let proposed = regionOf(value.region);
+        if(report.crop){
+          const {left,top,width,height}=report.crop;
+          proposed={...proposed,x:(left+proposed.x*width)/asset.width,y:(top+proposed.y*height)/asset.height,
+            w:proposed.w*width/asset.width,h:proposed.h*height/asset.height};
+        }
         if (!region || (proposed.x>=region.x-0.03 && proposed.y>=region.y-0.03 && proposed.x+proposed.w<=region.x+region.w+0.03 && proposed.y+proposed.h<=region.y+region.h+0.03)) location=proposed;
       } catch {} }
       // Image measurements live in the recorded measurements panel. Never store model-estimated px values as findings.
@@ -342,6 +351,31 @@ export async function operate(action: string, body: Fields) {
     }
     return writeReview(asset,region,criterion,refs,findings,report);
   }
+  if (action==='requestChanges') return transaction(()=>{
+    const asset=requiredAsset(body.id);
+    if(asset.stage==='Đã chốt'||getRecord('approvals',asset.id))throw new InputError('Bản này đã chốt.');
+    if(all('assets').some(a=>a.groupId===asset.groupId&&orderVersions(a,asset)<0))throw new InputError('Hãy lập phiếu cho phiên bản mới nhất.');
+    const ids=new Set(Array.isArray(body.findingIds)?body.findingIds.map(idOf):[]);
+    const reviews=all('reviews').filter(r=>r.assetId===asset.id);
+    const available=new Set(reviews.flatMap(r=>r.findings.filter(canRequestFix).map(f=>f.id)));
+    if(!ids.size||[...ids].some(id=>!available.has(id)))throw new InputError('Chọn góp ý cần sửa còn hiệu lực của bản này.');
+    for(const review of reviews){
+      let changed=false;
+      for(const f of review.findings){
+        if(!ids.has(f.id)&&!requestedFix(f))continue;
+        f.inTicket=ids.has(f.id);
+        if(f.inTicket){
+          f.state='Đã xác nhận';
+          f.outcome='Cần xem lại';
+          rememberFinding(asset,f);
+        }
+        changed=true;
+      }
+      if(changed)save('reviews',review);
+    }
+    save('assets',{...asset,stage:asset.stage==='Đang sửa'?'Đang sửa':'Cần sửa'});
+    return {findingIds:[...ids]};
+  });
   if (action==='finding') {
     return transaction(()=>{
       const review = getRecord('reviews',idOf(body.reviewId));
@@ -378,6 +412,7 @@ export async function operate(action: string, body: Fields) {
           if(body.reject||!finding.action)throw new InputError('Hãy xác nhận nội dung đề xuất trước khi lưu demo.');
           finding.demoPlan=findingDemoOf(body.demoPlan);
         }
+        delete finding.inTicket;
         if (body.reject) { finding.resolvedOn=''; finding.resolution=''; }
         if (finding.state==='Đã xác nhận' && finding.outcome==='Cần xem lại' && ['Chưa review','Chờ xác nhận','Cần sửa'].includes(asset.stage)) save('assets',{...asset,stage:'Cần sửa'});
       }

@@ -49,15 +49,51 @@ globalThis.fetch=async (url,options)=>{
   const hasDirection=body.instructions.includes('Game Art Director');
   const hasUiFocus=body.instructions.includes('thứ tự chú ý của chữ');
   const hasCharacterFocus=body.instructions.includes('khả năng nhận diện nhân vật');
+  const regionKind=meta.vùng_chọn?.kind;
+  const subject=regionKind&&regionKind!=='Chưa phân loại'?regionKind:meta.loại_ảnh;
+  const standalone=['Icon','Nhân vật','Art Effect'].includes(subject);
+  const contextual=['UI thuần','UI có nhân vật','Background','Font / Text'].includes(subject);
+  const hasScreenshot=content.some(x=>x.type==='input_text'&&x.text.startsWith('Screenshot ngữ cảnh'));
+  if(['art_review','art_comparison'].includes(name)&&(
+    body.instructions.includes('Chỉ đánh giá artwork hoặc vùng đã tách của chính nó')!==standalone||
+    body.instructions.includes('Xem artwork trong bố cục, nền hoặc vị trí sử dụng')!==contextual||
+    (standalone&&(meta.có_screenshot_trong_game||hasScreenshot))||
+    (meta.ghi_chú==='MOCK_SCREEN_CONTEXT'&&hasScreenshot===standalone)
+  ))return new Response('{}',{status:400});
+  if(meta.ghi_chú==='MOCK_CROP'&&name==='art_review'){
+    const first=content.find(x=>x.type==='input_image');
+    const source=Buffer.from(first.image_url.split(',')[1],'base64');
+    if(source.readUInt32BE(16)!==60||source.readUInt32BE(20)!==60||
+      !body.instructions.includes('tọa độ góp ý theo khung ảnh cắt'))return new Response('{}',{status:400});
+    const finding={outcome:'Chưa có chuẩn nội bộ',category:'keep',priority:'Thấp',region:{label:'Hình trong vùng',kind:subject,x:.25,y:.25,w:.5,h:.5},
+      observation:'Hình sáng tách rõ.',hypothesis:'',impact:'',action:'',verify:'',sourceIds:[],...(subject==='Icon'?{edgeBasis:'none'}:{})};
+    return Response.json({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify({findings:[finding]})}]}]});
+  }
+  const characterInUi=subject==='UI có nhân vật'&&['Cấu trúc, shape và silhouette','Tỷ lệ, pose và phối cảnh','Phân cấp khối và mật độ chi tiết','Render, ánh sáng và chất liệu'].includes(meta.tiêu_chí);
+  const reviewsCharacter=subject==='Nhân vật'||characterInUi;
+  if(['art_review','art_comparison'].includes(name)&&(
+    body.instructions.includes('Chọn mức nhận xét theo giai đoạn')!==reviewsCharacter||
+    body.instructions.includes('Xét phần nhân vật nhìn thấy trong UI')!==characterInUi||
+    body.instructions.includes('Review Character')
+  ))return new Response('{}',{status:400});
+  if(meta.ghi_chú==='MOCK_CHAR_OTHER_GAME'&&/20%|75%|tháo và lắp cánh/.test(body.instructions))return new Response('{}',{status:400});
+  if(meta.ghi_chú==='MOCK_CHAR_FISHING'){
+    const checks={
+      'Tỷ lệ, pose và phối cảnh':'20%',
+      'Vai trò màu và cách phối màu':'75%',
+      'Cấu trúc, shape và silhouette':'tháo và lắp cánh',
+    };
+    const expected=checks[meta.tiêu_chí];
+    if(!expected||!body.instructions.includes(expected))return new Response('{}',{status:400});
+  }
   if(name==='art_detection'&&hasDirection)return new Response('{}',{status:400});
   if(name==='art_review'){
-    const reviewsCharacter=meta.vùng_chọn?.kind==='Nhân vật';
-    const reviewsUi=['UI thuần','UI có nhân vật'].includes(meta.vùng_chọn?.kind||meta.loại_ảnh);
+    const reviewsUi=subject==='UI thuần'||(subject==='UI có nhân vật'&&!characterInUi);
     const reviewsLayout=meta.tiêu_chí==='Bố cục, căn lề và phân cấp chữ';
-    const reviewsGameReadability=['Vai trò màu và cách phối màu','Xung đột nền, VFX và UI','Nhận diện icon ở kích thước game'].includes(meta.tiêu_chí);
+    const reviewsGameReadability=subject!=='Icon'&&['Vai trò màu và cách phối màu','Xung đột nền, VFX và UI'].includes(meta.tiêu_chí);
     const reviewsShot=meta.loại_ảnh==='Background'&&meta.màn==='Cutscene mở đầu';
-    if(!hasDirection||hasUiFocus!==reviewsUi||hasCharacterFocus!==reviewsCharacter||
-      body.instructions.includes('Review Game Icon')!==(meta.vùng_chọn?.kind==='Icon'||((!meta.vùng_chọn||meta.vùng_chọn.kind==='Chưa phân loại')&&meta.loại_ảnh==='Icon'))||
+    if(hasDirection!==(subject!=='Icon')||hasUiFocus!==reviewsUi||hasCharacterFocus!==reviewsCharacter||
+      body.instructions.includes('Review Game Icon')!==(subject==='Icon')||
       body.instructions.includes('Critique Composition')!==reviewsLayout||
       body.instructions.includes('Game Visuals')!==reviewsGameReadability||
       body.instructions.includes('Art Director và quay phim game')!==reviewsShot)return new Response('{}',{status:400});
@@ -71,9 +107,9 @@ globalThis.fetch=async (url,options)=>{
     const bounds=width&&height?width+' × '+height+' px đã khai báo':'40 px mô phỏng';
     const previewPrefix='Ảnh xem thử trong ô '+bounds;
     const previews=content.filter(part=>part.type==='input_text'&&part.text.startsWith('Ảnh xem thử trong ô'));
-    if(previews.length!==(meta.có_screenshot_trong_game?0:1+sourceIds.length)||
+    if(previews.length!==1+sourceIds.length||
       previews.some(part=>!part.text.startsWith(previewPrefix)))return new Response('{}',{status:400});
-    const finding={outcome:'Thiếu ngữ cảnh',category:'suggestion',priority:'Vừa',region:null,hypothesis:'',impact:'',action:'',verify:'',sourceIds:[]};
+    const finding={outcome:'Chưa có chuẩn nội bộ',category:'suggestion',priority:'Vừa',region:null,hypothesis:'',impact:'',action:'',verify:'',sourceIds:[]};
     const findings=[{...finding,edgeBasis:'canvas-only',observation:'Đầu cờ sát mép file.'}];
     if(meta.ghi_chú!=='MOCK_ONLY_CANVAS_EDGE')findings.push(
       {...finding,edgeBasis:'source-truncated',observation:'Nét viền bị đứt rõ trong nguồn.'},
@@ -84,10 +120,9 @@ globalThis.fetch=async (url,options)=>{
   if(name==='art_comparison'){
     if(sourceIds.length!==1||!content.some(x=>x.type==='input_text'&&x.text.startsWith('Mẫu đã duyệt'))||
       (body.instructions.match(/Skill chấm điểm:/g)||[]).length!==1||!body.text.format.schema.properties.evidence)return new Response('{}',{status:400});
-    const hasGameScreenshot=content.some(x=>x.type==='input_text'&&x.text.startsWith('Screenshot ngữ cảnh'));
     const previewCount=content.filter(x=>x.type==='input_text'&&x.text.startsWith('Ảnh thu nhỏ thử 64 px')).length;
-    if(previewCount!==(meta.loại_ảnh==='Icon'&&!hasGameScreenshot?2:0))return new Response('{}',{status:400});
-    if(meta.loại_ảnh==='Icon'&&(!body.instructions.includes('mép canvas là mép bản xuất')||!body.instructions.includes('Review Game Icon')))return new Response('{}',{status:400});
+    if(previewCount!==(subject==='Icon'?2:0))return new Response('{}',{status:400});
+    if(subject==='Icon'&&(!body.instructions.includes('mép canvas là mép bản xuất')||!body.instructions.includes('Skill chấm điểm: Review Game Icon')))return new Response('{}',{status:400});
     const points=meta.ghi_chú==='MOCK_SCORE_NO_EVIDENCE'?null:
       {criterion:meta.ghi_chú==='MOCK_SCORE_INVALID'?51:45,reference:25,inGame:15};
     const evidence=points?{criterion:'Các hàng thẻ thẳng.',reference:'Nhãn nằm cùng ô.',inGame:'Nút có viền sáng.'}:null;
@@ -380,6 +415,28 @@ test('Nghiệm thu lưu trữ và review thủ công A–F',async t=>{
       assert.deepEqual(run.findings[0].region,button);
       assert.doesNotMatch(run.findings[0].observation,/\d+\s*px/);
     });
+    await t.test('Phiếu sửa chỉ lưu mục được chọn và từ chối mục sai phiên bản',async()=>{
+      const art=await upload(layoutImage,shopMeta);
+      const note=async category=>(await call('review',{id:art.id,criterion:'layout',
+        finding:{category,observation:'Quan sát '+category,action:'Kiểm tra khoảng cách.'}})).findings[0].id;
+      const first=await note('fix'),second=await note('suggestion'),keep=await note('keep');
+      const submit=(findingIds,status=200)=>call('requestChanges',{id:art.id,findingIds},status);
+      for(const invalid of [[],[first,keep],[issue.findings[0].id]])await submit(invalid,400);
+      const results=async()=>Object.fromEntries((await state()).reviews.filter(r=>r.assetId===art.id).flatMap(r=>r.findings.map(f=>[f.id,f])));
+      assert.equal((await results())[first].state,'Góp ý thủ công');
+      await submit([second]);
+      const saved=await results();
+      assert.equal(saved[first].inTicket,undefined);
+      assert.equal(saved[second].state,'Đã xác nhận');
+      assert.equal(saved[second].inTicket,true);
+      assert.equal((await state()).assets.find(a=>a.id===art.id).stage,'Cần sửa');
+      await submit([first]);
+      const replaced=await results();
+      assert.equal(replaced[second].inTicket,false);
+      assert.equal(replaced[first].inTicket,true);
+      await call('finalize',{id:art.id});
+      await submit([first],400);
+    });
     await t.test('E. Thiếu key báo 503, lượt thủ công và ảnh vẫn lưu',async()=>{
       assert.equal((await state()).ai,false);
       const failure=await call('aiReview',{id:shop.id,regionId:price.id,criterion:'economy'},503);
@@ -449,7 +506,7 @@ test('Nhận diện, Responses payload, cô lập tiêu chí và lỗi nhà cung
     await call('applyDetection',{id:asset.id,kind:detection.kind,regions:detection.regions});
     const layout=await call('rule',{afterId:source.id,kind:'UI thuần',criterion:'layout',state:'Đã duyệt',title:'Kiểm tra bố cục'});
     const ids={id:asset.id,regionId:detection.regions[0].id,referenceIds:[layout.id]};
-    const reviewed=await call('aiReview',{...ids,criterion:'layout'});
+    const reviewed=await call('aiReview',{id:ids.id,regionId:ids.regionId,criterion:'layout'});
     assert.deepEqual(reviewed.findings[0].sourceIds,[layout.id]);
     assert.doesNotMatch(reviewed.findings[0].observation,/6\s*px/);
     const reviewedColor=await call('aiReview',{...ids,criterion:'color'});
@@ -468,18 +525,19 @@ test('Nhận diện, Responses payload, cô lập tiêu chí và lỗi nhà cung
     const iconRule=await call('rule',{afterId:iconSample.id,kind:'Icon',criterion:'icon',state:'Đã duyệt',title:'Mẫu icon'});
     const iconTarget={id:generatedIcon.id,criterion:'icon',referenceId:iconRule.id};
     const generatedScore=await call('scoreComparison',iconTarget);
-    assert.equal(generatedScore.comparison.guide,'Game Image Generation Rules');
+    assert.equal(generatedScore.comparison.guide,'Review Game Icon');
     assert.equal(generatedScore.comparison.scope,'standalone-icon');
-    assert.equal((await call('scoreComparison',iconTarget)).comparison.guide,'Game Visuals');
-    assert.equal((await call('scoreComparison',iconTarget)).comparison.guide,'Game Art Director');
+    assert.equal((await call('scoreComparison',iconTarget)).comparison.guide,'Review Game Icon');
+    assert.equal((await call('scoreComparison',iconTarget)).comparison.guide,'Review Game Icon');
     assert.equal((await call('scoreComparison',iconTarget)).comparison.guide,'Review Game Icon');
     await call('asset',{id:generatedIcon.id,usage:'Icon trong Túi đồ'});
     const renderRule=await call('rule',{afterId:iconSample.id,kind:'Icon',criterion:'render',state:'Đã duyệt',title:'Mẫu ánh sáng'});
     const renderScore=await call('scoreComparison',{id:generatedIcon.id,criterion:'render',referenceId:renderRule.id});
-    assert.equal(renderScore.comparison.guide,'Art Evaluation Rubric');
+    assert.equal(renderScore.comparison.guide,'Review Game Icon');
     await call('link',{id:generatedIcon.id,assetId:gameplayBackground.id,role:'Screenshot ngữ cảnh'});
     const contextualIcon=await call('scoreComparison',iconTarget);
-    assert.equal(contextualIcon.comparison.scope,undefined);
+    assert.equal(contextualIcon.comparison.scope,'standalone-icon');
+    assert.deepEqual(contextualIcon.context.relations,[]);
     const transparentPng=await sharp({create:{width:48,height:48,channels:4,background:{r:0,g:0,b:0,alpha:0}}})
       .composite([{input:{create:{width:24,height:36,channels:4,background:{r:20,g:150,b:90,alpha:1}}},left:12,top:0}]).png().toBuffer();
     const clippedIcon=await upload(transparentPng,{kind:'Icon'});
@@ -494,7 +552,8 @@ test('Nhận diện, Responses payload, cô lập tiêu chí và lỗi nhà cung
     await call('asset',{id:clippedIcon.id,notes:'Có ảnh ngữ cảnh kiểm tra'});
     await call('link',{id:clippedIcon.id,assetId:gameplayBackground.id,role:'Screenshot ngữ cảnh'});
     const withScreenshot=await call('aiReview',edgeReview);
-    assert.deepEqual(withScreenshot.findings.map(f=>f.observation),['Nét viền bị đứt rõ trong nguồn.','Mặt nạ ô che quai trong game.']);
+    assert.deepEqual(withScreenshot.findings.map(f=>f.observation),['Nét viền bị đứt rõ trong nguồn.']);
+    assert.deepEqual(withScreenshot.context.relations,[]);
     const scoreTarget={id:source.id,criterion:'layout'};
     await call('scoreComparison',{...scoreTarget,referenceId:layout.id},400);
     const scoreAsset=await upload(art,{kind:'UI thuần'});
@@ -506,9 +565,10 @@ test('Nhận diện, Responses payload, cô lập tiêu chí và lỗi nhà cung
     assert.equal(scored.comparison.threshold,85);
     assert.equal(scored.comparison.guide,'Critique Composition');
     assert.equal(scored.comparison.evidence.reference,'Nhãn nằm cùng ô.');
-    const rescored=await call('scoreComparison',{...comparison,threshold:90});
+    const rescored=await call('scoreComparison',{id:scoreAsset.id,criterion:'layout',threshold:90});
     assert.equal(rescored.comparison.threshold,90);
     assert.equal(rescored.comparison.guide,'Game Art Director');
+    assert.equal(rescored.references[0].id,layout.id);
     assert.equal((await call('scoreComparison',comparison)).comparison.guide,'Design Review');
     assert.equal((await state()).assets.find(a=>a.id===scoreAsset.id)?.stage,'Chưa review');
     await call('asset',{id:scoreAsset.id,notes:'MOCK_SCORE_INVALID'});
@@ -565,6 +625,40 @@ test('Nhận diện, Responses payload, cô lập tiêu chí và lỗi nhà cung
     await call('asset',{id:scoreAsset.id,notes:'MOCK_PROJECT_KNOWLEDGE'});
     await call('aiReview',{id:scoreAsset.id,criterion:'layout'});
     await call('scoreComparison',comparison);
+
+    const character=await upload(art,{kind:'Nhân vật',game:'Bắn cá · Kiểm thử',notes:'MOCK_CHAR_FISHING'});
+    await call('aiReview',{id:character.id,criterion:'perspective'});
+    await call('aiReview',{id:character.id,criterion:'color'});
+    const characterSample=await upload(art,{kind:'Nhân vật',game:character.game});
+    const characterRule=await call('rule',{afterId:characterSample.id,kind:'Nhân vật',criterion:'shape',state:'Đã duyệt',title:'Mẫu dáng nhân vật'});
+    const characterScore=await call('scoreComparison',{id:character.id,criterion:'shape',referenceId:characterRule.id});
+    assert.equal(characterScore.references[0].id,characterRule.id);
+    assert.equal(characterScore.comparison.scope,'standalone-art');
+    await call('asset',{id:character.id,game:'Game nông trại',notes:'MOCK_CHAR_OTHER_GAME'});
+    await call('aiReview',{id:character.id,criterion:'perspective'});
+    await call('aiReview',{id:character.id,criterion:'color'});
+    await call('aiReview',{id:unclassified.id,criterion:'perspective'});
+    const mixedSample=await upload(art,{kind:'UI có nhân vật'});
+    const mixedRule=await call('rule',{afterId:mixedSample.id,kind:'UI có nhân vật',criterion:'perspective',state:'Đã duyệt',title:'Mẫu pose nhân vật trong UI'});
+    await call('scoreComparison',{id:unclassified.id,criterion:'perspective',referenceId:mixedRule.id});
+
+    const screenImage=await sharp({create:{width:120,height:120,channels:3,background:'#587799'}}).png().toBuffer();
+    const screen=await upload(screenImage,{kind:'UI thuần',notes:'MOCK_CROP'});
+    await call('link',{id:screen.id,assetId:gameplayBackground.id,role:'Screenshot ngữ cảnh'});
+    for(const [kind,criterion] of [['Nhân vật','shape'],['Icon','icon'],['Art Effect','contrast']]){
+      const region=await call('region',{id:screen.id,region:box(kind,kind,.25,.25,.5,.5)});
+      const reviewed=await call('aiReview',{id:screen.id,regionId:region.id,criterion});
+      assert.deepEqual(reviewed.context.relations,[]);
+      const found=reviewed.findings[0].region;
+      assert.deepEqual([found.x,found.y,found.w,found.h],[.375,.375,.25,.25]);
+    }
+    await call('asset',{id:screen.id,notes:'MOCK_SCREEN_CONTEXT'});
+    for(const [target,criterion] of [[screen,'layout'],[gameplayBackground,'contrast'],[await upload(art,{kind:'Font / Text'}),'layout']]){
+      await call('asset',{id:target.id,notes:'MOCK_SCREEN_CONTEXT'});
+      await call('link',{id:target.id,assetId:iconSample.id,role:'Screenshot ngữ cảnh'});
+      const reviewed=await call('aiReview',{id:target.id,criterion});
+      assert.ok(reviewed.context.relations.some(link=>link.assetId===iconSample.id));
+    }
   }finally{
     await server.close();
     await rm(directory,{recursive:true,force:true,maxRetries:3,retryDelay:150});

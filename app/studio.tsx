@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, BookOpen, Check, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, ClipboardList, CloudUpload, Ellipsis, FolderOpen, Gamepad2, Grid2X2, Image as ImageIcon, Layers3, LayoutGrid, List, ListChecks, Moon, RotateCcw, Search, SlidersHorizontal, Sparkles, Sun, Trash2, Upload, X } from 'lucide-react';
-import { activeAssets, criteria, findingCategory, findingCategoryLabels, fold, kinds, orderVersions, stages, type Asset, type CodexConnection, type Finding, type Review, type ReviewModelSettings, type ReviewProvider, type Rule, type TrashEntry, type Workspace } from '../lib/domain';
+import { activeAssets, requestedFix, criteria, findingCategory, findingCategoryLabels, fold, kinds, orderVersions, stages, type Asset, type CodexConnection, type Finding, type Review, type ReviewModelSettings, type ReviewProvider, type Rule, type TrashEntry, type Workspace } from '../lib/domain';
+import { IcaAudit } from './ica-audit';
 import { ReviewPanel } from './review-panel';
 import { Library } from './library';
 import { ScreenPage, PagePositions, type PagePosition } from './screen-page';
@@ -103,12 +104,8 @@ function repairQueue(latest:Asset[],assets:Asset[],reviews:Review[]):QueueEntry[
     else reviewsByGroup.set(groupId,[review]);
   }
   return latest.flatMap(a=>{
-    const findings=(reviewsByGroup.get(a.groupId)||[]).flatMap(review=>review.findings.filter(finding=>{
-      if(finding.state==='Đã bác')return false;
-      if(review.assetId!==a.id)return finding.state==='Đã xác nhận'&&finding.outcome==='Cần xem lại';
-      const category=findingCategory(finding);
-      return category==='fix'||(category==='suggestion'&&a.stage==='Chờ xác nhận'&&!!finding.action&&!finding.resolvedOn);
-    }));
+    if(a.stage==='Đã chốt')return [];
+    const findings=(reviewsByGroup.get(a.groupId)||[]).flatMap(review=>review.findings.filter(requestedFix));
     return (findings.length?findings:needsWork(a)?[null]:[]).map(finding=>({a,finding}));
   });
 }
@@ -118,8 +115,10 @@ export function Studio() {
   const [loading,setLoading]=useState(true);
   const [loadError,setLoadError]=useState('');
   const loadedWorkspace=useRef(false);
+  const [ica,setIca]=useState(false);
   const [section,setSection]=useState<Section>('assets');
   const [active,setActive]=useState('');
+  const ticketDrafts=useRef(new Map<string,string[]>());
   const [initialRegion,setInitialRegion]=useState('');
   const [query,setQuery]=useState('');
   const [artFilters,setArtFilters]=useState<Partial<Record<Section,ArtFilter>>>({});
@@ -169,6 +168,7 @@ export function Studio() {
   useEffect(()=>{
     const read=()=>{
       const params=new URLSearchParams(location.search);
+      setIca(params.get('ica')==='1');
       const tab=params.get('view');
       setSection(sections.find(item=>item.id===tab)?.id || 'assets');
       setActive(params.get('asset')||'');
@@ -300,6 +300,8 @@ export function Studio() {
       else {setQuery('');setArtFilter('','assets');setStage('');navigate('assets');}
     }catch(error){notify((error as Error).message,true);}finally{setBusy(false);}
   }
+  if(ica)return <IcaAudit theme={<ThemeButton/>}/>;
+  const icaLink=<a className="nav-item" href="/?ica=1"><span className="nav-icon"><Layers3 size={17}/></span><span>Đồng bộ I_Ca</span></a>;
   return <Notification.Provider value={toast}><div className="shell"
     onPointerDownCapture={e=>{if(e.currentTarget.dataset.input!=='pointer')e.currentTarget.dataset.input='pointer';}}
     onKeyDownCapture={e=>{
@@ -310,6 +312,7 @@ export function Studio() {
       <a className="brand" href="/" onClick={e=>{e.preventDefault();navigate('assets');}}><span className="brand-mark"><Gamepad2 size={24} strokeWidth={2.4}/></span><span>Art Studio</span></a>
       <nav aria-label="Không gian làm việc">{sections.map(item=><button key={item.id} className={'nav-item '+(section===item.id?'nav-active':'')} aria-current={section===item.id?'page':undefined} onClick={()=>navigate(item.id)}><span className="nav-icon"><item.icon size={17}/></span><span>{item.label}</span>{item.id==='queue'&&queue.length>0&&<em>{queue.length}</em>}{item.id==='approved'&&approved.length>0&&<em>{approved.length}</em>}{item.id==='trash'&&data.trash.length>0&&<em>{data.trash.length}</em>}</button>)}</nav>
       <div className="side-bottom">
+        {icaLink}
         <button className="nav-item" onClick={()=>setWorkspaceMenu('guide')}><span className="nav-icon"><CircleHelp size={17}/></span><span>Hướng dẫn</span></button>
       </div>
     </aside>
@@ -328,7 +331,8 @@ export function Studio() {
           <div className="button-row"><button className="button primary" disabled={trashBusy} onClick={()=>void changeTrash([asset],true)}><RotateCcw size={16}/> Khôi phục</button>
             <button className="button destructive" disabled={trashBusy} onClick={()=>void permanentlyDelete(asset)}><Trash2 size={16}/> Xóa vĩnh viễn</button></div></div>
           <img className="trashed-preview" src={imageUrl(asset.id)} alt={asset.name}/></>
-        : asset ? <ReviewPanel key={asset.id} data={data} asset={asset} selectedFinding={initialRegion} call={call} toast={notify}
+        : asset ? <ReviewPanel key={asset.id} data={data} ticketDrafts={ticketDrafts.current}
+          candidates={section==='approved'?approved.filter(a=>matchesArtGroup(a.kind,activeKind)):section==='queue'?[...new Set(queue.map(entry=>entry.a))].filter(a=>matchesArtGroup(a.kind,activeKind)):visible} asset={asset} selectedFinding={initialRegion} call={call} toast={notify}
           openAsset={openAsset} openLibrary={()=>navigate('library')} uploadVersion={()=>setUpload({parent:asset})} openModel={()=>setModelDialog(true)} trashArtwork={()=>setTrashRequest([asset])}/>
         : section==='library' ? <Library data={data} loading={loading} call={call} kind={activeKind} setKind={setArtFilter} onAsset={openAsset}/>
         : section==='approved' ? <ApprovedCollection assets={approved} closedIds={closedIds} loading={loading}
@@ -384,6 +388,7 @@ export function Studio() {
       </PagePositions.Provider>
       {asset&&!archived&&<footer className="review-return"><div className="review-return-inner">
         <button type="button" className="icon-btn" aria-label={'Về '+title} onClick={returnToCollection}><ArrowLeft size={18} aria-hidden="true"/></button>
+        <div id="review-decision-slot"/>
       </div></footer>}
       {!asset&&<nav className="mobile-nav" aria-label="Không gian làm việc">
         {sections.filter(item=>item.mobileLabel).map(item=><button key={item.id} className="mobile-nav-item" type="button" aria-current={section===item.id?'page':undefined} onClick={()=>navigate(item.id)}>
@@ -404,6 +409,7 @@ export function Studio() {
     {modelDialog&&<ModelDialog settings={data.modelSettings || initialModel} call={call} close={()=>setModelDialog(false)}/>}
     {workspaceMenu&&<Modal title={workspaceMenu==='more'?'Thêm':'Cách bắt đầu review artwork'} className={workspaceMenu==='more'?'mobile-more-dialog':'reading-dialog'} onClose={()=>setWorkspaceMenu(null)}>
       {workspaceMenu==='more'?<div className="mobile-more-links">
+        {icaLink}
         <button className="nav-item" aria-current={section==='trash'?'page':undefined} onClick={()=>navigate('trash')}><span className="nav-icon"><Trash2 size={17}/></span><span>Thùng rác</span>{data.trash.length>0&&<em>{data.trash.length}</em>}<ChevronRight size={16}/></button>
         <button className="nav-item" onClick={e=>{
           e.currentTarget.closest('dialog')?.querySelector<HTMLButtonElement>('.dialog-head button')?.focus({preventScroll:true});
@@ -413,6 +419,7 @@ export function Studio() {
       <div className="guide"><ol>
         <li><strong>Tải ảnh.</strong> Chọn loại art và nhập tên màn hình nếu có.</li>
         <li><strong>Góp ý.</strong> Mở ảnh, chọn vùng và tiêu chí. Bạn có thể viết góp ý hoặc dùng AI.</li>
+        <li><strong>Phiếu sửa.</strong> Tích Thêm vào phiếu ở những góp ý cần giao. Bấm Yêu cầu sửa để xem lại rồi lưu vào Danh sách sửa.</li>
         <li><strong>Chốt bản.</strong> Tải bản sửa từ trang artwork, kiểm tra lại rồi bấm <strong>Chốt bản art</strong>.</li>
       </ol><p>Mở <strong>Danh sách sửa</strong> để xem việc đang chờ, <strong>Đã duyệt</strong> để tìm bản đã chốt, hoặc <strong>Thư viện chuẩn art</strong> để tìm mẫu đối chiếu.</p></div>
       <div className="dialog-actions"><button className="button" onClick={()=>setWorkspaceMenu(null)}>Đóng hướng dẫn</button><button className="button primary" onClick={()=>{navigate('assets');setUpload({});}}><Upload size={16}/> Tải ảnh lên</button></div>
@@ -566,19 +573,20 @@ function Queue({queue,loading,kind,setKind,onAsset}: {queue:QueueEntry[];loading
   const [priority,setPriority]=useState('');
   const entries=queue.filter(({a,finding})=>matchesArtGroup(a.kind,kind)&&(!filter||a.stage===filter)
     &&(!priority||finding?.priority===priority)
-    &&(!query||fold([a.name,a.screen,a.game,finding?.observation,finding&&criteria[finding.criterion]].join(' ')).includes(fold(query))));
+    &&(!query||fold([a.name,a.screen,a.game,finding?.observation,finding?.action,finding&&criteria[finding.criterion]].join(' ')).includes(fold(query))));
   const filtered=!!(kind||filter||query||priority);
-  return <><div className="page-intro"><div><h1>Danh sách sửa</h1><p>Theo dõi đề xuất chờ xác nhận, việc cần sửa và kết quả duyệt lại.</p></div></div>
+  return <><div className="page-intro"><div><h1>Danh sách sửa</h1><p>Theo dõi các yêu cầu đã xác nhận và phiên bản cần duyệt lại.</p></div></div>
     <ArtKindFilter kinds={queue.map(({a})=>a.kind)} value={kind} onChange={setKind}/>
     <div className="filter-row"><label className="search-control"><Search size={17}/><input aria-label="Tìm trong danh sách sửa" placeholder="Tìm asset, màn hình hoặc vấn đề..." value={query} onChange={e=>setQuery(e.target.value)}/></label>
       <select aria-label="Lọc theo trạng thái" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">Tất cả trạng thái</option>{stages.map(s=><option key={s}>{s}</option>)}</select>
       <select aria-label="Lọc theo mức ưu tiên" value={priority} onChange={e=>setPriority(e.target.value)}><option value="">Tất cả mức ưu tiên</option>{['Cao','Vừa','Thấp'].map(s=><option key={s}>{s}</option>)}</select></div>
     <ScreenPage id="queue" scope={JSON.stringify([kind,filter,query,priority])} layout="queue" items={entries}
       empty={<div className="empty-block"><ClipboardList size={28}/><h3>{loading?'Đang tải…':queue.length?'Không có mục phù hợp với bộ lọc':'Chưa có mục cần xử lý'}</h3>
+        {!loading&&!queue.length&&<p>Trong Bàn review, chọn góp ý rồi bấm Yêu cầu sửa để lập phiếu.</p>}
         {!loading&&filtered&&!!queue.length&&<button className="button compact" onClick={()=>{setKind('');setFilter('');setQuery('');setPriority('');}}>Xóa bộ lọc</button>}</div>}>
       {page=><div className="screen-list queue-list">{page.map(({a,finding})=><button className="queue-entry" key={a.id+(finding?.id||'')} onClick={()=>onAsset(a.id,finding?.id)}>
         <img src={thumbnailUrl(a.id)} alt="" loading="lazy"/><span className="queue-asset"><strong title={a.name}>{a.name}</strong><small>{a.screen||'Chưa gắn màn hình'} · {a.version}{a.game?' · '+a.game:''}</small></span>
-        <span className="queue-issue">{finding?<><strong>{finding.region?.label || criteria[finding.criterion]}</strong><small title={finding.observation}>{finding.observation}</small>{finding.resolution&&<small title={finding.resolution}>Duyệt lại · {finding.resolution}</small>}</>:<small>Chưa có góp ý cần sửa</small>}</span>
+        <span className="queue-issue">{finding?<><strong>{finding.region?.label || criteria[finding.criterion]}</strong><small title={finding.action||finding.observation}>{finding.action||finding.observation}</small>{finding.resolution&&<small title={finding.resolution}>Duyệt lại · {finding.resolution}</small>}</>:<small>Chưa có góp ý cần sửa</small>}</span>
         <span className="queue-status"><Badge value={a.stage}/>{finding&&<><Badge value={finding.priority}/><small data-review-category={findingCategory(finding)} className="queue-finding-kind" title={finding.state}>{findingCategoryLabels[findingCategory(finding)]}</small></>}</span><ArrowRight size={16} aria-hidden="true"/>
       </button>)}</div>}
     </ScreenPage>

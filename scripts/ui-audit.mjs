@@ -3,6 +3,7 @@ import { existsSync, watch } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const reportFile=resolve('data/ui-audit.json');
@@ -74,6 +75,16 @@ async function openBrowser(profile) {
   } catch(error){chrome.child.kill();await chrome.finished;throw error;}
 }
 
+function separatedMarkers(selector,count) {
+  const buttons=[...document.querySelectorAll(selector+' .review-marker-number')];
+  if(buttons.length!==count)return false;
+  const boxes=buttons.map(button=>button.getBoundingClientRect());
+  return boxes.every((box,i)=>box.width>=44&&box.height>=44&&
+    buttons[i].contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2))&&
+    boxes.slice(0,i).every(other=>other.right<=box.left||box.right<=other.left||
+      other.bottom<=box.top||box.bottom<=other.top));
+}
+
 function inspectPage(expectedTheme,expectsMobile,isReview) {
   const issues=[];
   const shown=element=>Boolean(element?.getClientRects().length);
@@ -90,6 +101,12 @@ function inspectPage(expectedTheme,expectsMobile,isReview) {
   }
   for(const image of main.querySelectorAll('img')){
     if(shown(image)&&image.getBoundingClientRect().top<innerHeight&&image.complete&&!image.naturalWidth)issues.push('Ảnh hiển thị bị lỗi');
+  }
+  if(isReview){
+    const desktop=innerWidth>880&&!matchMedia('(max-width:960px) and (max-height:500px) and (pointer:coarse)').matches;
+    if(!shown(document.querySelector('.review-actions .primary')))issues.push('Thiếu nút quyết định');
+    if(desktop!==shown(main.querySelector('.review-strip'))||desktop===shown(main.querySelector('.review-switch')))issues.push('Chưa chuyển bố cục danh sách art');
+    if(desktop&&!shown(main.querySelector('.review-strip [aria-current=true]')))issues.push('Thiếu artwork đang chọn');
   }
   const markers=[...main.querySelectorAll('.review-marker-number')].filter(shown);
   if(markers.length){
@@ -132,6 +149,27 @@ async function audit() {
     const archived=data.assets.find(item=>item.name==='Bình mana Lam Nguyệt');
     const review=data.reviews.find(item=>item.findings.some(finding=>finding.region));
     if(!archived||!review)throw new Error('Dữ liệu demo thiếu artwork hoặc góp ý để kiểm tra.');
+    const conciseFinding=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      action:'review',id:review.assetId,regionId:review.region?.id,criterion:review.criterion,
+      finding:{category:'fix',outcome:'Cần xem lại',observation:'Dòng giá đứng sát biểu tượng vật phẩm trong hàng có tên “Phần thưởng tích lũy trong chuyến tham quan thành phố”.',
+        action:'Đưa giá mua sang cạnh nút và tách số lượng nhận xuống hàng dưới.',verify:'Đọc lại ở chiều rộng 390 px.'},
+    })});
+    if(!conciseFinding.ok)throw new Error('Không tạo được góp ý để kiểm tra phần tóm tắt.');
+    const conciseReview=await conciseFinding.json();
+    const conciseId='finding-'+conciseReview.findings[0].id;
+    const secondFinding={...conciseReview.findings[0],id:conciseReview.id+'-second',category:'suggestion',
+      region:{id:conciseReview.id+'-region',kind:'UI thuần',label:'Nhãn vật phẩm',x:.48,y:.2,w:.3,h:.18},
+      observation:'Nhãn và số lượng nằm sát nhau.',action:'Tách hai dòng bằng khoảng trống nhỏ.'};
+    // Two clusters with identical and near-identical corners, as on the Xu icon.
+    const positions=[[.07,.12,.88,.87],[.21,.24,.49,.54],[.08,.14,.86,.84],[.07,.12,.88,.87],[.22,.26,.47,.52]];
+    const findings=positions.map(([x,y,w,h],i)=>{
+      const original=i===0?conciseReview.findings[0]:secondFinding;
+      return {...original,id:i<2?original.id:conciseReview.id+'-'+i,region:{...original.region,x,y,w,h}};
+    });
+    const fixture={...conciseReview,origin:'AI',model:'Model kiểm thử',findings};
+    const fixtureDb=new DatabaseSync(join(env.ART_DATA_DIR,'studio.sqlite'));
+    try{fixtureDb.prepare('UPDATE reviews SET payload=? WHERE id=?').run(JSON.stringify(fixture),fixture.id);}
+    finally{fixtureDb.close();}
     const trash=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'trashArtwork',groupIds:[archived.groupId]})});
     if(!trash.ok)throw new Error('Không tạo được trạng thái Thùng rác để thử.');
     browser=await openBrowser(join(scratch,'browser'));
@@ -169,6 +207,18 @@ async function audit() {
     }
     await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
     await open('review','dark');
+    for(const [action,zoom] of [['Thu nhỏ',75],['Thu nhỏ',50],['Vừa khung',100]]){
+      await run(action=>{
+        document.querySelector('.review-art button[aria-label="'+action+'"]').click();
+        return new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))));
+      },action);
+      await until(()=>run(zoom=>{
+        const strip=document.querySelector('.review-art .review-marker-strip');
+        return document.querySelector('.review-tools').textContent.includes(zoom+'%')&&
+          (zoom===75||Boolean(strip)===(zoom===50));
+      },zoom),'Vị trí số góp ý chưa cập nhật ở mức '+zoom+'%');
+      await until(()=>run(separatedMarkers,'.review-art',findings.length+1),'Các số góp ý chồng lên nhau hoặc khó bấm sau thao tác '+action);
+    }
     const marker=await until(()=>run(()=>{
       const button=document.querySelector('.review-marker-number');
       const hint=button&&document.getElementById(button.getAttribute('aria-describedby'));
@@ -181,8 +231,81 @@ async function audit() {
     await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     await until(()=>run(()=>document.querySelector('.review-marker-number[aria-pressed="true"]')&&
       !!document.querySelector('.review-image-finding button')),'Chạm vào số trên ảnh không mở góp ý');
-    await open('assets','dark');
+    await send('Network.enable');
+    await send('Network.setCacheDisabled',{cacheDisabled:true});
+    await send('Network.emulateNetworkConditions',{offline:false,latency:180,downloadThroughput:200_000,uploadThroughput:90_000});
+    for(const [width,height,mobile] of [sizes[0],sizes[3]]){
+      await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
+      for(const theme of ['dark','light']){
+        await open('review',theme);
+        await run(id=>{
+          [...document.querySelectorAll('.review-pane-tabs button')].find(button=>button.textContent.startsWith('Góp ý'))?.click();
+          document.getElementById(id)?.querySelector('.finding-target[aria-expanded=false]')?.click();
+        },conciseId);
+        await until(()=>run(id=>{
+          const card=document.getElementById(id);
+          const list=card?.querySelector('.finding-summary');
+          return list?.getClientRects().length&&list.children.length===2&&list.scrollWidth<=list.clientWidth&&
+            !card.querySelector('.finding-evidence').open;
+        },conciseId),`Tóm tắt góp ý chưa gọn hoặc tràn ngang · ${width}px · ${theme}`);
+        await run(id=>document.getElementById(id).querySelector('.finding-evidence summary').click(),conciseId);
+        await until(()=>run(id=>document.getElementById(id).querySelector('.finding-evidence[open]')?.textContent.includes('Đọc lại ở chiều rộng 390 px.'),conciseId),
+          'Mở căn cứ chưa hiện cách kiểm tra lại');
+        await run(()=>[...document.querySelectorAll('.detail-tabs button')].find(button=>button.textContent.includes('Xem kết quả AI'))?.click());
+        await until(()=>run((id,mobile)=>{
+          const dialog=document.querySelector('.review-result-dialog[open]');
+          const picture=dialog?.querySelector('.review-result-artwork');
+          const card=document.getElementById('result-'+id);
+          if(!picture?.querySelector('img')?.naturalWidth||!card?.querySelector('.finding-summary'))return false;
+          const art=picture.getBoundingClientRect();
+          const note=card.getBoundingClientRect();
+          return (mobile?art.bottom<=note.top:art.right<=note.left)&&
+            dialog.querySelectorAll('.review-marker-number').length===5&&
+            !document.querySelector('.review-art .compare-reference, .review-reference-options');
+        },conciseId,mobile),`Ảnh và góp ý chưa bố trí đúng · ${width}px · ${theme}`);
+        await until(()=>run(separatedMarkers,'.review-result-artwork',findings.length),`Vùng bấm góp ý bị che · ${width}px · ${theme}`);
+        await run(id=>document.getElementById('result-finding-'+id)?.querySelector('.finding-target')?.click(),secondFinding.id);
+        await until(()=>run(id=>{
+          const dialog=document.querySelector('.review-result-dialog[open]');
+          const selected=dialog?.querySelector('.review-marker-number[aria-pressed=true]');
+          const card=document.getElementById('result-finding-'+id);
+          return selected&&card?.querySelector('.finding-summary')&&selected.textContent===card.querySelector('.review-number')?.textContent;
+        },secondFinding.id),'Chọn góp ý chưa làm nổi đúng vùng ảnh');
+        await run(()=>document.querySelector('.review-result-dialog .review-marker-number[aria-pressed=false]')?.click());
+        await until(()=>run(id=>document.querySelector('.review-result-dialog[open]')&&
+          document.activeElement.closest('article')?.id==='result-'+id&&!!document.getElementById('result-'+id)?.querySelector('.finding-summary'),conciseId),
+          'Chọn vùng trên ảnh chưa mở đúng góp ý');
+        await run(()=>document.querySelector('.review-result-dialog .dialog-head button')?.click());
+        screens++;
+      }
+    }
+    await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
     const click=selector=>run(selector=>document.querySelector(selector)?.click(),selector);
+    await send('Emulation.setDeviceMetricsOverride',{width:1280,height:820,deviceScaleFactor:1,mobile:false});
+    await open('review','light');
+    await click('.mark-toggle');
+    await until(()=>run(()=>!document.querySelector('.review-art .review-marker-number')),'Ẩn đánh dấu chưa ẩn hết số');
+    await click('.mark-toggle');
+    await until(()=>run(()=>!!document.querySelector('.review-art .review-marker-number')),'Chưa khôi phục các số');
+    await run(id=>{
+      for(const b of document.querySelectorAll('.review-pane .ticket-check input:checked'))b.click();
+      document.getElementById(id).querySelector('.ticket-check input').click();
+    },conciseId);
+    await until(()=>run(()=>document.querySelector('.review-actions .primary').textContent.includes('Yêu cầu sửa (1)')),'Số mục trên phiếu chưa đúng');
+    await click('.review-actions .primary');
+    await until(()=>run(()=>document.querySelectorAll('dialog[open] .ticket-line').length===1&&
+      !!document.querySelector('.ticket-line .region-detail')),'Thiếu vùng ảnh trên phiếu sửa');
+    await click('dialog[open] .dialog-actions .primary');
+    await until(()=>run(()=>document.querySelector('.review-actions .primary')?.textContent.includes('Xem phiếu (1)')),'Chưa lưu được phiếu sửa');
+    await open('queue','light');
+    await until(()=>run(()=>document.querySelectorAll('.queue-entry .queue-finding-kind').length===1&&document.querySelector('.queue-entry .queue-finding-kind').closest('button').textContent.includes('Đưa giá mua')),
+      'Danh sách sửa không khớp với phiếu đã chọn');
+    await click('.queue-entry:has(.queue-finding-kind)');
+    await until(()=>run(id=>document.getElementById(id)?.querySelector('.ticket-check input')?.checked&&
+      !!document.getElementById(id)?.querySelector('.region-detail'),conciseId),'Mở lại phiếu chưa chọn đúng vùng');
+    screens+=3;
+    await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+    await open('assets','dark');
     await run(()=>{
       const more=document.querySelector('.mobile-nav [aria-haspopup="dialog"]');
       more.focus();more.click();
@@ -192,13 +315,53 @@ async function audit() {
     await until(()=>run(()=>!!document.querySelector('dialog[open] .guide')),'Hướng dẫn không mở');
     await click('dialog[open] .dialog-head button');
     await until(()=>run(()=>document.activeElement.matches('.mobile-nav [aria-haspopup="dialog"]')),'Đóng hướng dẫn không trả tiêu điểm về nút Thêm');
-    await send('Network.enable');
     await send('Network.setBlockedURLs',{urls:[api]});
     await send('Page.reload');
     await until(()=>run(()=>!!document.querySelector('.workspace-load-error button')),'Mất kết nối không hiện nút Thử lại');
     await send('Network.setBlockedURLs',{urls:[]});
     await click('.workspace-load-error button');
     await until(()=>run(()=>!!document.querySelector('main .asset-card')&&!document.querySelector('.workspace-load-error')),'Thử lại không phục hồi Kho artwork');
+
+    // Exercise the local collection with isolated files, including a shared transcript.
+    const source=join(scratch,'sources');
+    for(const path of ['Screen_game','UI_UX','Character','Icon','Background','Text/Ho_ca','Icon/_Tham_khao','Icon/Mau_AI'])await mkdir(join(source,path),{recursive:true});
+    const sample=await (await fetch(base+'/api/images/'+review.assetId)).arrayBuffer();
+    for(const path of ['Screen_game/1.png','Screen_game/2.png','Icon/Mau_AI/3.png','Icon/_Tham_khao/4.png','Icon/5.png'])await writeFile(join(source,path),new Uint8Array(sample));
+    const longName='Túi đồ và hồ cá '.repeat(9);
+    await writeFile(join(source,'Text/Ho_ca/tap.txt'),longName+'\nNguồn: 1.png\nMàn hai\nNguồn: 2.png\nNhận quà');
+    const scan=await launch(process.execPath,['scripts/ica-scan.mjs',source],env).finished;
+    if(scan.code!==0)throw Error(scan.output);
+    const collection=await (await fetch(base+'/api/ica')).json();
+    const {items}=collection;
+    if(items.length!==5||items.filter(x=>x.source==='game').length!==3||items.filter(x=>x.doc===0).length!==2||collection.notes.length)throw Error('Sai nhóm tư liệu hoặc bản chữ I_Ca');
+    if((await fetch(base+'/api/ica?image=unknown')).status!==400)throw Error('Mã ảnh I_Ca không hợp lệ');
+    collection.notes=[{title:longName,tag:'Kiểm tra',area:'Hồ cá',observation:longName,action:'Đọc lại',anchors:[{id:items[0].id,label:'Ảnh 1',box:[20,50,50,20]}]}];
+    await writeFile(join(env.ART_DATA_DIR,'ica-audit/catalog.json'),JSON.stringify(collection));
+    await send('Network.setCacheDisabled',{cacheDisabled:true});
+    await send('Network.emulateNetworkConditions',{offline:false,latency:80,downloadThroughput:2500000,uploadThroughput:500000});
+    await send('Page.navigate',{url:base+'/?ica=1'});
+    await until(()=>run(()=>!!document.querySelector('.ica-focus')),'Thiếu vùng xem trước I_Ca');
+    for(const [width,height,mobile] of [[1280,800,false],[320,700,true]]){
+      await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
+      for(const theme of ['light','dark']){
+        await run(t=>{if(document.documentElement.dataset.theme!==t)document.querySelector('.theme-button').click();},theme);
+        await until(()=>run(t=>document.documentElement.dataset.theme===t,theme),'Sai màu I_Ca');
+        const fit=()=>run(()=>[document.documentElement,...document.querySelectorAll('.ica-board,.ica-case,.ica-controls,.ica-detail,.ica-grid')].every(el=>el.scrollWidth<=el.clientWidth+1));
+        if(!await fit())issues.push('Tràn ngang I_Ca · '+width+' '+theme);
+        await click('.ica-heading button');
+        await until(()=>run(()=>document.querySelector('.ica-crop img')?.naturalWidth),'Lỗi phóng vùng I_Ca');
+        await click('.ica-board nav button:nth-child(2)');
+        await click('.ica-grid button');
+        await until(()=>run(()=>document.querySelector('.ica-copy')?.textContent.includes('Nhận quà')),'Thiếu bản chữ I_Ca');
+        if(!await fit())issues.push('Tràn chi tiết I_Ca · '+width+' '+theme);
+        await click('dialog[open] .dialog-head button');
+        await click('.ica-board nav button:nth-child(3)');
+        await until(()=>run(()=>!!document.querySelector('.ica-grid p')),'Thiếu trạng thái rỗng I_Ca');
+        await click('.ica-board nav button:first-child');
+        await click('.ica-heading button');
+        screens+=4;
+      }
+    }
   }catch(error){issues.push(error.message);}
   finally{
     try{await browser?.close();}finally{

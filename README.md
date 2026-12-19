@@ -2,6 +2,26 @@
 
 Ứng dụng review artwork tiếng Việt cho đội ngũ mỹ thuật game mobile. Bản bàn giao chạy cục bộ. SQLite lưu metadata, vùng, phép đo, góp ý, phiên bản và thư viện. Ảnh gốc nằm trong `data/images/` và được trả về nguyên byte, kể cả alpha. Bản cục bộ dùng chung quyền trên máy chủ và lắng nghe ở loopback.
 
+## Tư liệu I_Ca
+
+### Mốc làm việc ngày 15/12/2026
+
+Đã xuất tài nguyên từ bản Godot `5a46fddb` trước khi rút gọn cho prototype Gun Skin. [Đồng bộ I_Ca](http://127.0.0.1:3000/?ica=1) có 9.804 mục, giữ nguyên 7 nhận xét cũ. Chưa duyệt mẫu hay chấm hàng loạt cho dữ liệu mới.
+
+- [Kho gốc](data/ica-export/I_Ca-5a46fddb.zip) gồm 13.063 tệp. [Gói PNG](data/ica-export/Sprite-5a46fddb.zip) gồm 7.987 sprite, đủ 6.633 mục trong `frame_index`.
+- [Mục lục theo màn](data/ica-export/Thu_vien/I_Ca.md) gồm 199 trạng thái QA offline thuộc 24 nhóm. Đã kiểm tra 398 liên kết. [Bảng tra cứu](data/ica-export/Tra_cuu_art.csv) nối ảnh với màn và cảnh nguồn.
+- [58 vùng cắt vượt khung atlas](data/ica-export/Vung_cat.csv) đều nằm ngoài `frame_index`. Giữ nguyên dữ liệu nguồn. Tài nguyên chỉ tải từ máy chủ live chưa được xác minh.
+
+**Tiếp tục ngày 16/12** — Mở tab **UI**, tìm **Art theo màn** để cùng xem ảnh theo ngữ cảnh và bàn về cách rà đồng bộ trước khi đánh giá hàng loạt.
+
+### Sử dụng kho tư liệu
+
+Mở **Đồng bộ I_Ca** trong menu hoặc mục **Thêm** trên điện thoại. Chọn phát hiện để xem đúng ảnh, phóng to vùng cần kiểm tra và xuất danh sách CSV. Tab **Màn hình** tìm được nội dung bản chữ. Tab **Icon** có chế độ mô phỏng 40 px.
+
+Chạy `npm run ica:scan` khi thay tư liệu trong `E:/Nguyen_lieu_game` hoặc `npm run ica:scan -- "D:/ThuMucKhac"` với cùng cấu trúc. Quét 5 thư mục ảnh và thư mục Text. Tách _Tham_khao và Mau_AI khỏi bộ làm việc. Bản xem trước, danh mục và báo cáo I_Ca.md nằm trong `data/ica-audit`. Chỉ dùng máy chủ cục bộ cho tư liệu nội bộ.
+
+Các nhận xét trong `scripts/ica-findings.mjs` được biên soạn theo phiên bản ảnh đã xem. Khi quét lại, chỉ giữ nhận xét khớp đủ các ảnh theo mã nội dung. Ảnh mới cần được rà riêng. Lệnh quét không gọi AI, không nhập artwork, tạo phiếu sửa hay duyệt mẫu.
+
 ## Chạy ứng dụng
 
 Dùng Node.js 22.13 trở lên. Tại thư mục dự án, chạy:
@@ -30,7 +50,11 @@ Mở **Model review** ở thanh bên hoặc bấm **Đổi model** trong bàn re
 
 **Review bằng AI** tự áp dụng hướng dẫn **Game Art Director** có sẵn trong Art Studio. Hệ thống ưu tiên loại của vùng đang chọn, dùng loại của toàn ảnh khi không có vùng đã phân loại và giới hạn góp ý theo tiêu chí được chọn. Cả Codex cá nhân và OpenAI API đều dùng cùng hướng dẫn.
 
-**Review Game Icon** tự áp dụng cho loại **Icon**, kể cả vùng icon trong một ảnh UI. Với một ảnh mới, AI vẫn review dáng, mảng sáng tối và chi tiết nhận diện khi chưa có mẫu duyệt. Khi chọn **Nhận diện icon ở kích thước game** cho icon rời, AI xem ảnh ở cỡ đã khai báo hoặc mô phỏng trong ô 40 px. Mẫu icon đã duyệt, nếu được dùng trong lần review đó, có bản xem thử cùng cỡ. Hướng dẫn này cũng tham gia luân phiên khi chấm so sánh icon.
+**Nhân vật**, **Icon** và **Art Effect** được review độc lập. Nếu vùng chọn thuộc một trong ba loại này, AI xem riêng artwork hoặc vùng tương ứng. **UI**, **Background** và **Font / Text** dùng ảnh trong ngữ cảnh và các ảnh liên quan để xét vị trí sử dụng, độ tách nền và khả năng đọc. Khi cần kiểm tra icon đã đặt trên màn game, review screenshot dưới loại UI hoặc Background.
+
+**Review Game Icon** tự áp dụng khi góp ý và chấm điểm loại **Icon**, kể cả vùng icon trong ảnh UI. Với ảnh mới, AI vẫn review dáng, mảng sáng tối và chi tiết nhận diện khi chưa có mẫu duyệt. Khi chọn **Nhận diện icon khi thu nhỏ**, AI xem icon ở cỡ đã khai báo hoặc cỡ mô phỏng 40 px. Mẫu icon đã duyệt mà tool dùng làm căn cứ có bản xem thử cùng cỡ.
+
+Kết quả AI đặt artwork cạnh góp ý có số tương ứng trên ảnh. Tool tự lấy mẫu đã duyệt phù hợp làm căn cứ và áp dụng skill theo loại art, vùng và tiêu chí. Mở **Đã duyệt** để xem ảnh mẫu hoặc **Thư viện chuẩn art** để quản lý quy tắc.
 
 - **Game Visuals** bổ sung kiểm tra độ rõ ở kích thước game, tương phản và các dấu hiệu trạng thái ngoài màu ở các tiêu chí liên quan. [Nguồn Game Visuals](https://github.com/myshenoy/skills-open-source/blob/main/game-visuals/SKILL.md)
 - **Art Director và quay phim game** bổ sung góc nhìn, điểm nhìn hoặc ánh sáng theo tiêu chí khi tên, màn hoặc mục đích của ảnh cảnh được ghi là cutscene hay cinematic. [Nguồn Art Director](https://github.com/stefanoferrao/art-director-skill/blob/main/art-director/SKILL.md)
@@ -38,7 +62,7 @@ Mở **Model review** ở thanh bên hoặc bấm **Đổi model** trong bàn re
 
 **Chấm điểm bằng AI** dùng một skill chính cho mỗi lượt. Khi chấm lại cùng ảnh, vùng, tiêu chí và mẫu, hệ thống luân phiên các skill phù hợp nếu có nhiều lựa chọn. Ghi rõ ảnh được tạo bằng AI hoặc là sprite sheet trong trường **Mục đích** để xem xét phần kiểm tra sản xuất tương ứng. Mỗi lượt lưu skill đã dùng và căn cứ cho từng phần điểm. [Nguồn Art Evaluation Rubric](https://github.com/wiztools/skills/blob/main/art-evaluation-rubric/SKILL.md) · [Nguồn Game Image Generation Rules](https://github.com/Yuki001/game-dev-skills/tree/main/skills/game-image-generation-rules)
 
-Khi so hai file Icon mà artwork chưa có screenshot ngữ cảnh, mục 20 điểm đánh giá độ rõ trên bản xem thử thu nhỏ tối đa 64 px cạnh dài. Kết quả được ghi là **Icon rời**. Gắn **Screenshot ngữ cảnh** trong tab **Ngữ cảnh** nếu cần chấm icon trong màn hình game.
+Khi chấm icon, mục 20 điểm đánh giá độ rõ trên bản xem thử thu nhỏ tối đa 64 px cạnh dài. Khi chấm nhân vật hoặc hiệu ứng độc lập, mục này đánh giá độ rõ của chính artwork.
 
 ### Codex cá nhân
 
@@ -57,10 +81,14 @@ Giao diện hiện “AI đã cấu hình” khi có key. Quyền model, hạn m
 1. Tải tối đa 16 ảnh mỗi lần. Nhập loại, màn hình, mục tiêu và phiên bản nếu biết. Dùng **Tải bản mới** khi nhập thêm phiên bản của cùng asset. Điền **Thứ tự bản art** theo lịch sử thực tế nếu nhập bản cũ sau.
 2. Mở ảnh, chọn **Nhận diện ảnh** hoặc bật **Vẽ vùng** và kéo trên ảnh. Chọn một vùng hoặc **Toàn ảnh**, rồi chọn tiêu chí. Tab **Ngữ cảnh** dùng để gắn screenshot, background, layer và nhập kích thước trong game.
 3. Kiểm tra các mẫu được chọn. Mỗi mẫu phải đã duyệt và cùng tiêu chí. Loại vùng, giới hạn màn hình và style lọc bớt mẫu. Mục tiêu, phạm vi và màn hình giúp xếp hạng mẫu phù hợp. Dùng **Góp ý thủ công** hoặc **Review bằng AI**. Công cụ chấm màu và đo hai điểm lưu kết quả trên ảnh gốc. Các ô vùng do AI là ước lượng và có thể vẽ lại.
-4. Mở góp ý để thấy vùng, căn cứ, giả thuyết UX và lý do. Xác nhận, chỉnh hoặc bác góp ý. Tải bản sửa, so với bản trước và dùng **Ghi duyệt lại** để liên kết kết quả với vấn đề gốc.
+4. Trong **Bàn review**, chọn artwork bên trái hoặc dùng **Đổi ảnh** trên màn nhỏ. Chọn số trên ảnh để xem chi tiết vùng. Ba góp ý ưu tiên được hiển thị trước. **Ẩn đánh dấu** cho xem ảnh gốc.
+   - Tích **Thêm vào phiếu** rồi chọn **Yêu cầu sửa**. Xem lại các vùng, tải ảnh chú thích nếu cần và bấm **Lưu vào Danh sách sửa**. **Xem sau** giữ lựa chọn nháp khi chuyển ảnh trong phiên làm việc, tải lại trang sẽ bỏ phần nháp.
+   - Các đề xuất chưa xác nhận vẫn ở Bàn review. Danh sách sửa gồm việc đã xác nhận và phiên bản đang sửa hoặc chờ duyệt lại. Tải bản sửa, so với bản trước và dùng **Ghi duyệt lại** để liên kết kết quả với vấn đề gốc.
 5. Bấm **Chốt bản art**. Các tiêu chí đã xác nhận đạt hoặc đã duyệt lại được điền vào **Dùng bản này làm mẫu cho…**. Ghi lý do và xác nhận phạm vi từng tiêu chí. Ca chốt thiếu lý do vẫn có lịch sử. Có thể mở **Thư viện chuẩn art** để tạo đề xuất và xác nhận sau. Quy tắc thay thế có phiên bản riêng. Review cũ giữ bản chụp quy tắc đã dùng.
 
 ## Nghiệm thu
+
+Lõi review và chấm điểm AI tự áp dụng hướng dẫn **Review Character** cho artwork hoặc vùng **Nhân vật**. Với **UI có nhân vật**, các tiêu chí về dáng, pose, chi tiết và render tập trung vào nhân vật, còn tiêu chí bố cục và màu của toàn màn theo ngữ cảnh UI. Với sheet đủ cấp, so từng bước lên cấp ở cùng góc, cỡ và pha. Ghi ngữ cảnh game bắn cá trong tên game, tên màn hoặc mục đích để dùng các mốc top view và bảng màu của brief này.
 
 ### Skill và kiểm tra UI/UX
 

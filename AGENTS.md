@@ -30,6 +30,16 @@ Khi sửa giao diện, chạy `npm run ui:check` và xử lý lỗi tái hiện 
 
 ## Kinh nghiệm review art
 
+Khi viết và hiển thị kết quả review, tóm gọn theo hạng mục và tiêu chí đang xét. Đưa ý chính và cách chỉnh cụ thể thành gạch đầu dòng, mỗi ý một câu ngắn. Cho mở căn cứ và cách kiểm tra khi cần. Ưu tiên những góp ý có tác động lớn để team dễ đọc và biết việc cần làm tiếp.
+
+Khi hiển thị kết quả review, đặt ảnh có đánh dấu và nội dung góp ý cùng một khung. Dùng cùng số trên vùng ảnh và góp ý tương ứng. Chọn từ ảnh hoặc phần góp ý đều làm nổi đúng vùng để người xem nhận ra phần được nhắc tới. Giữ từng số và vùng bấm tách nhau kể cả khi các vùng ảnh chồng lên nhau.
+
+Trong Bàn review, bố trí danh sách art bên trái, artwork ở giữa, góp ý và ảnh chi tiết vùng bên phải. Giữ thao tác quyết định phía dưới. Người duyệt chọn các mục cần giao vào phiếu sửa trước khi lưu. Trên màn nhỏ, dùng nút Đổi ảnh và cho phép chuyển giữa ảnh và góp ý.
+
+Trong luồng review, ưu tiên ảnh đang xét và những điểm cần chỉnh. Tool tự chọn mẫu đã duyệt phù hợp và kết hợp với skill để nhận xét trên ảnh đang review. Quản lý mẫu chuẩn từ các mục Đã duyệt và Thư viện chuẩn art. Mở đối chiếu phiên bản trước và sau từ Lịch sử khi kiểm tra bản sửa.
+
+Review **Nhân vật**, **Icon** và **Art Effect** dưới dạng artwork độc lập. Với vùng thuộc ba loại này trong một ảnh ghép, xem riêng vùng đã chọn. Với **Icon**, dùng Review Game Icon để xét dáng, sáng tối và chi tiết nhận diện theo đúng tiêu chí. Review **UI**, **Background** và **Font / Text** trong ngữ cảnh sử dụng. Xét sự tương tác với nền, vị trí đặt, chữ hoặc hiệu ứng trong các lượt có ngữ cảnh. Khi thiếu ảnh ghép, nêu phần cần kiểm chứng ở ngữ cảnh tương ứng.
+
 Khi người dùng góp ý về mỹ thuật hoặc thiết kế trong dự án này, lưu điều họ trực tiếp xác nhận vào **Kinh nghiệm review** trong cùng lượt làm việc. Ghi ngắn gọn điều nên giữ hoặc cách chỉnh, vai trò của art, phạm vi áp dụng và ngoại lệ nếu người dùng có nêu. Chi tiết đề xuất thêm của trợ lý chỉ là gợi ý. Khi người dùng sửa một bài học đã có, cập nhật mục cũ.
 
 - Dữ liệu kinh nghiệm nằm trong SQLite của Art Studio. Đọc `knowledge` qua `GET http://127.0.0.1:3000/api/studio`. Khi nhận feedback trong chat, gửi `POST` JSON đến cùng địa chỉ với `action: "saveReviewKnowledge"`, `title`, `lesson`, `scope`, `kinds` và `criteria`. Gửi `id` của mục hiện có để cập nhật. `screen` là giới hạn theo màn hình và có thể bỏ qua. Lấy giá trị hợp lệ của `kinds` và `criteria` trong `lib/domain.ts`. Khi máy chủ chưa chạy, khởi động bằng `npm run local` từ thư mục dự án trước khi lưu.

@@ -14,7 +14,7 @@ const [client,server] = await Promise.all([
   build({...options,stdin:{contents:`import {createRoot} from 'react-dom/client';import {Studio} from './app/studio';createRoot(document.getElementById('root')).render(<Studio/>);`,
     loader:'tsx',resolveDir:process.cwd()},platform:'browser',jsx:'automatic',minify:true,
     define:{'process.env.NODE_ENV':'"production"'}}),
-  build({...options,absWorkingDir:process.cwd(),entryPoints:{studio:'app/api/studio/route.ts',images:'app/api/images/[id]/route.ts'},outdir:'local',platform:'node',format:'cjs',packages:'external'}),
+  build({...options,absWorkingDir:process.cwd(),entryPoints:{ica:'app/api/ica/route.ts',studio:'app/api/studio/route.ts',images:'app/api/images/[id]/route.ts'},outdir:'local',platform:'node',format:'cjs',packages:'external'}),
 ]);
 const {createRequire}=await import('node:module');
 const require=createRequire(resolve('package.json'));
@@ -22,7 +22,7 @@ const modules=Object.fromEntries(server.outputFiles.map(file=>{
   const filename=file.path;
   const module={exports:{}};
   new Function('require','module','exports',file.text)(require,module,module.exports);
-  return [filename.endsWith('studio.js')?'studio':'images',module.exports];
+  return [filename.endsWith('studio.js')?'studio':filename.endsWith('ica.js')?'ica':'images',module.exports];
 }));
 const css=await (await import('node:fs/promises')).readFile('app/globals.css');
 const html='<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"><meta name="theme-color" content="#282828"><title>Art Studio — Kho artwork</title><link rel="stylesheet" href="/studio.css"><link rel="icon" href="data:,"><div id="root"></div><script src="/studio.js" defer></script></html>';
@@ -36,6 +36,8 @@ const preview=http.createServer(async (incoming,outgoing)=>{
     if (url.pathname==='/api/studio' && ['GET','POST'].includes(method)) {
       const request=new Request(url,{method,headers:incoming.headers,...(method==='POST'?{body:Readable.toWeb(incoming),duplex:'half'}:{})});
       result=await modules.studio[method](request);
+    } else if (url.pathname==='/api/ica' && method==='GET') {
+      result=await modules.ica.GET(new Request(url));
     } else if (url.pathname.startsWith('/api/images/') && method==='GET') {
       result=await modules.images.GET(new Request(url),{params:Promise.resolve({id:decodeURIComponent(url.pathname.slice(12))})});
     } else if (url.pathname==='/studio.js') result=new Response(client.outputFiles[0].contents,{headers:{'Content-Type':'text/javascript; charset=utf-8'}});

@@ -1,13 +1,12 @@
-import { criteriaFor, type Asset, type Criterion, type Kind } from './domain';
+import { artReviewScope, criteriaFor, fold, reviewKind, type Asset, type Criterion, type Kind } from './domain';
 
 const focusByKind: Partial<Record<Kind, string>> = {
   'UI thuần': 'Xét khả năng đọc và thứ tự chú ý của chữ, biểu tượng, nút và trạng thái thuộc tiêu chí. Với ảnh tĩnh, ghi nhận về thao tác và luồng dưới dạng giả thuyết cần playtest.',
   'Nhân vật': 'Đánh giá khả năng nhận diện nhân vật ở kích thước trong game. Chọn dấu hiệu liên quan như silhouette, tư thế, khối chính, chất liệu hoặc tương phản với nền.',
   'Vật thể': 'Đánh giá khả năng nhận diện công năng và đặc trưng hình khối của vật thể ở kích thước trong game. Chọn dấu hiệu hình khối, tỷ lệ, ánh sáng hoặc chất liệu theo tiêu chí.',
-  'Icon': 'Ưu tiên khả năng nhận diện icon khi thu nhỏ. Đối chiếu silhouette, nét hoặc vai trò màu tùy tiêu chí. Xét khoảng đệm của ô UI khi ảnh trong game cho thấy cách bố trí.',
   'Background': 'Xét lớp không gian, điểm mốc và vùng yên có liên quan đến tiêu chí. Đánh giá nền có hỗ trợ chủ thể, lối đi hoặc UI dễ đọc trong ngữ cảnh hay không.',
   'Font / Text': 'Xét khả năng đọc nét chữ và dấu tiếng Việt, khoảng cách chữ hoặc dòng, phân cấp chữ và tương phản với nền theo tiêu chí. Dùng kích thước hiển thị trong game khi có.',
-  'Art Effect': 'Xét hình dáng, vùng sáng chính, màu và độ tách của hiệu ứng theo tiêu chí. Dùng nền trong game khi có. Chỉ nhận xét chuyển động hoặc thời lượng khi có dữ liệu thể hiện.',
+  'Art Effect': 'Xét hình dáng, vùng sáng chính, màu và độ tách giữa các lớp của hiệu ứng theo tiêu chí. Chỉ nhận xét chuyển động hoặc thời lượng khi có dữ liệu thể hiện.',
 };
 
 const gameVisuals: Partial<Record<Criterion, string>> = {
@@ -36,19 +35,56 @@ const iconReview = {
   instructions: [
     'Review được từ một ảnh. Khi chưa có mẫu đã duyệt, vẫn ghi điểm nên giữ, vấn đề thấy được và cách sửa. Giới hạn kết luận về độ đồng bộ khi chưa thấy cả bộ.',
     'Dựa vào công dụng đã xác nhận. Nhìn dáng ngoài và mảng sáng tối trước, rồi chỉ ra dấu hiệu giúp nhận ra vật thể, giá trị hoặc thao tác. Nêu giả định nếu công dụng còn mơ hồ. Giữ chi tiết định danh và đề xuất lược chi tiết trang trí khi nó làm khó đọc ở cỡ nhỏ.',
-    'Khi có các icon cùng vai trò, ưu tiên kiểm tra cặp dễ nhầm ở cùng tỷ lệ và cùng nền. So tâm, kích thước phần hình nhìn thấy, độ lớn cảm nhận và khoảng hở của dấu hiệu nhận diện. Bỏ qua lề trong suốt, bóng mờ và hạt sáng khi ước lượng khung bao. Giữ tỷ lệ hình và tách khung UI khỏi hình chính.',
-    'Khi có ảnh trong game, kiểm tra nền ô, nhãn số lượng và trạng thái có che dấu hiệu chính hay không. Ưu tiên cỡ hiển thị nhỏ nhất đã biết. Gọi ảnh xem thử là mô phỏng khi thiếu thông số thật. Chỉ áp dụng màu, chất liệu và khung của mẫu trong nhóm và phạm vi đã xác nhận.',
+    'Kiểm tra hình dáng, đường viền, độ tách các mảng sáng tối, màu, khối và chất liệu theo đúng tiêu chí. Chỉ so với mẫu icon đã chọn khi mẫu đó phù hợp. Bỏ qua lề trong suốt, bóng mờ và hạt sáng khi ước lượng khung bao. Giữ tỷ lệ hình khi thu nhỏ.',
+    'Chỉ review phần hình của icon. Dành nhận xét về vị trí trên màn, nền, khoảng đệm của ô, nhãn số lượng, lớp phủ và tình huống trong game cho lượt review UI hoặc Background. Thiếu ảnh ghép game, thông số cỡ thật hoặc ảnh cùng bộ không làm thiếu căn cứ để nhận xét icon rời. Dùng bản thu nhỏ mô phỏng để kiểm tra dấu hiệu nào còn đọc được.',
   ].join(' '),
 };
-type DirectionAsset=Pick<Asset,'name'|'kind'|'screen'|'usage'>;
+type DirectionAsset=Pick<Asset,'name'|'kind'|'game'|'screen'|'usage'>;
 
-export function reviewKind(assetKind: Kind, regionKind?: Kind): Kind {
-  return !regionKind || regionKind === 'Chưa phân loại' ? assetKind : regionKind;
+const characterReviewFocus: Partial<Record<Criterion, string>> = {
+  shape: 'Ở cỡ sử dụng, đọc silhouette và mảng lớn trước khi dựa vào tên. Chỉ rõ dáng đầu, mặt, đạo cụ hoặc bộ phận phát skill giúp nhận ra loài, vai trò và cá tính theo brief. Khi có đủ ba cấp của cùng skin, so riêng Lv1 → Lv2 và Lv2 → Lv3 ở cùng cỡ, góc và pha. Xem dấu hiệu nào được giữ và thay đổi nào đọc được trong dáng ngoài hoặc chi tiết chính. Chỉ so mức tương đồng thiết kế khi có mẫu đối chứng thực sự được cung cấp và nêu tổ hợp chi tiết cụ thể.',
+  perspective: 'Đánh giá riêng góc camera và chức năng của pose. Lần theo trục đầu, thân và khớp để đọc khối gần–xa, điểm tì của tay vào vũ khí và hướng phát lực theo brief. Với thú bốn chân, kiểm tra nối chân trước ở vai và chân sau ở hông. Đối chiếu các phần bị che với động tác trước khi đề xuất tách chi. Từ một ảnh tĩnh, chỉ nhận xét pha nhìn thấy.',
+  detail: 'Ưu tiên mặt, đường bao và bộ phận phát skill ở đúng cỡ dùng. Gọi tên chi tiết cần giữ, gom hoặc lược khi họa tiết nhỏ làm rối hình. Khi có bản ghép ngoại trang ở cùng pose, kiểm tra cánh hoặc phụ kiện có che mặt, vai hay vùng phát skill không.',
+  render: 'Dùng sáng tối và cạnh tiếp giáp để kiểm tra khối, chất liệu và độ tách lớp ở cỡ dùng. Khi có nhiều cấp ở cùng góc và pha, xem thay đổi chất liệu có làm rõ từng bước lên cấp và còn giữ nhận diện.',
+  color: 'Gộp chuyển sáng tối trong cùng một họ màu. Kiểm tra mảng chủ đạo, điểm nhấn và độ tách ở kích thước dùng. Khi so nhiều cấp của cùng skin, xét xem đổi màu có đi kèm thay đổi đáng kể về khối hoặc chất liệu. Giữ màu nhận diện nếu brief yêu cầu.',
+};
+
+const fishingCharacterFocus: Partial<Record<Criterion, string>> = {
+  shape: 'Với skin bắn cá có ba cấp, chỉ đổi màu chưa đủ để phân cấp. Nếu có bản ghép cánh, xem Lv3 thêm một lần khi tháo và lắp cánh ở cùng cỡ, góc và pha để kiểm tra dấu hiệu định danh còn đọc được.',
+  perspective: 'Với pose gốc game bắn cá, xem chính diện từ trên cao qua đỉnh đầu, trục thân và thứ tự chồng khối. Khoảng 20% lộ mũi chân là mốc tham khảo cho dáng người cơ sở. Điều chỉnh theo các dáng bước, trụ, đá và bay. Với thú, lần trục đầu–vai–lưng–hông; chân sau khuất có thể phù hợp khi góc và động tác giải thích được.',
+  color: 'Với bảng màu nhân vật game bắn cá, ưu tiên tối đa 4 họ màu và giới hạn 5. Dùng mục tiêu khoảng 75% mảng chủ đạo và 25% mảng phụ làm mốc theo brief. Ghi là ước lượng nếu thiếu số đo và xét bảng màu trên bản nhân vật gốc trước khi ghép cánh hoặc FX.',
+};
+
+const pureUiCriteria = criteriaFor('UI thuần');
+
+export function reviewScopeGuidance(kind: Kind) {
+  const scope=artReviewScope(kind);
+  if(scope==='standalone')return 'Chỉ đánh giá artwork hoặc vùng đã tách của chính nó. Nhận xét theo hình đã cung cấp và dùng thông tin đã khai báo để hiểu mục đích. Thiếu ảnh ghép vào game không phải lý do hoãn, hạ điểm hay gắn nhãn thiếu ngữ cảnh. Để xem độ rõ khi ghép với nền hoặc UI, dùng lượt review riêng cho màn hoặc nền.';
+  if(scope==='contextual')return 'Xem artwork trong bố cục, nền hoặc vị trí sử dụng. Dùng toàn màn và ảnh liên quan nếu có. Khi chưa thấy cách đặt thực tế, vẫn nhận xét phần nhìn được và nêu rõ thông tin cần thêm cho kết luận phụ thuộc vào cách ghép.';
+  return '';
+}
+
+export function characterReviewGuidance(asset: DirectionAsset, regionKind: Kind | undefined, criterion: Criterion) {
+  const focus = characterReviewFocus[criterion];
+  const kind = reviewKind(asset.kind, regionKind);
+  const characterInUi = kind === 'UI có nhân vật' && !pureUiCriteria.includes(criterion);
+  if (!focus || (kind !== 'Nhân vật' && !characterInUi)) return '';
+  const role = fold([asset.name, asset.usage, asset.screen].join(' | ')).replace(/[_-]/g, ' ');
+  const gunSkin = /\bgun\s*skin\b/.test(role);
+  const decorative = !gunSkin && /\btrang\s+tri\b/.test(role);
+  const fishingGame = gunSkin || (!decorative && /\bban\s+ca\b/.test(fold([asset.game, asset.screen, asset.usage].join(' ')).replace(/[_-]/g, ' ')));
+  return [
+    characterInUi && 'Xét phần nhân vật nhìn thấy trong UI theo tiêu chí đang chọn. Dùng nền, chữ và hiệu ứng làm ngữ cảnh khi chúng ảnh hưởng trực tiếp đến độ rõ của nhân vật.',
+    focus,
+    'Chọn mức nhận xét theo giai đoạn được ghi trong brief. Với sketch, ưu tiên dáng và ý đồ. Khi chưa thấy đủ cấp hoặc góc, ghi nhận phần đã xem.',
+    characterInUi&&criterion==='render'&&'Nếu có ảnh tích hợp, xem khung cắt, lớp ghép hoặc FX ảnh hưởng ra sao đến cách đọc nhân vật.',
+    fishingGame && fishingCharacterFocus[criterion],
+  ].filter(Boolean).join(' ');
 }
 
 function directionContext(asset:DirectionAsset, regionKind:Kind|undefined, criterion:Criterion) {
   const kind = reviewKind(asset.kind,regionKind);
-  const isUiCriterion = criteriaFor('UI thuần').includes(criterion);
+  const isUiCriterion = pureUiCriteria.includes(criterion);
   const focus = kind === 'UI có nhân vật'
     ? (isUiCriterion ? focusByKind['UI thuần'] : focusByKind['Nhân vật'])
     : focusByKind[kind];
@@ -60,27 +96,26 @@ function directionContext(asset:DirectionAsset, regionKind:Kind|undefined, crite
   return {kind,focus,shot,useUiReview};
 }
 
-export function iconReviewGuidance(guideName?: string) {
-  return guideName === iconReview.name ? '' : `${iconReview.name}. ${iconReview.instructions}`;
-}
-
 export function artDirectionGuidance(asset:DirectionAsset, regionKind:Kind|undefined, criterion:Criterion) {
   const {kind,focus,shot,useUiReview}=directionContext(asset,regionKind,criterion);
+  if(kind==='Icon')return `${iconReview.name}. ${iconReview.instructions}`;
+  const standalone=artReviewScope(kind)==='standalone';
   return [
-    'Game Art Director. Xác định vai trò vùng và mục tiêu màn, xem tổng thể trước khi xét chi tiết. Chỉ dùng phần hướng dẫn liên quan trực tiếp đến tiêu chí và vùng đang review.',
+    standalone?'Game Art Director. Xem dáng tổng thể của artwork trước khi xét chi tiết theo tiêu chí.':'Game Art Director. Xác định vai trò vùng và mục tiêu màn, xem tổng thể trước khi xét chi tiết. Chỉ dùng phần hướng dẫn liên quan trực tiếp đến tiêu chí và vùng đang review.',
     focus ?? 'Suy ra thành phần đang review từ vùng, tiêu chí và ảnh toàn màn. Chỉ xét tương quan giữa các thành phần khi ảnh hưởng trực tiếp đến tiêu chí đã chọn.',
-    kind==='Icon'&&iconReviewGuidance(),
+    characterReviewGuidance(asset, regionKind, criterion),
     criterion === 'layout' && composition+' '+rewardGrouping,
     useUiReview&&uiReview,
-    gameVisuals[criterion],
+    !(standalone&&criterion==='contrast')&&gameVisuals[criterion],
     shot && `Art Director và quay phim game. ${shot} ${shotLimits}`,
-    'Khi có kích thước hiển thị trong game, đánh giá khả năng đọc ở kích thước đó. Nếu chưa biết, ghi cách kiểm tra lại trong game khi phù hợp. Mỗi góp ý nối một quan sát cụ thể ở đúng vùng với tác động, cách xử lý và cách kiểm tra lại nếu có. Nêu rõ điểm tốt nên giữ, vấn đề có căn cứ cần sửa hoặc đề xuất tùy chọn.',
+    standalone?'Nêu rõ điểm nên giữ và vấn đề thấy được trong artwork.':'Khi có kích thước hiển thị trong game, đánh giá khả năng đọc ở kích thước đó. Nếu chưa biết, ghi cách kiểm tra lại trong game khi phù hợp. Mỗi góp ý nối một quan sát cụ thể ở đúng vùng với tác động, cách xử lý và cách kiểm tra lại nếu có. Nêu rõ điểm tốt nên giữ, vấn đề có căn cứ cần sửa hoặc đề xuất tùy chọn.',
     'Chỉ coi mẫu đã duyệt được cung cấp là chuẩn khi đúng tiêu chí, phiên bản và phạm vi áp dụng. Tôn trọng ngoại lệ có chủ ý. Chỉ báo cáo số đo và kết quả playtest có sẵn trong dữ liệu.',
   ].filter(Boolean).join('\n');
 }
 
 export function comparisonGuide(asset:DirectionAsset, regionKind:Kind|undefined, criterion:Criterion, previousGuide?:string) {
   const {kind,focus,shot,useUiReview}=directionContext(asset,regionKind,criterion);
+  if(kind==='Icon')return iconReview;
   const guides:{name:string;instructions:string}[]=[];
   if(shot)guides.push({name:'Art Director và quay phim game',instructions:shot+' '+shotLimits});
   const production=/\b(?:ai[- ]generated|sprite sheet)\b|(?:tạo bằng ai|ảnh ai|bảng sprite)/iu.test(asset.usage);
@@ -89,7 +124,7 @@ export function comparisonGuide(asset:DirectionAsset, regionKind:Kind|undefined,
     instructions:'Xét độ rõ của silhouette khi thu nhỏ, nét nhìn thấy bị cắt và viền lem theo tiêu chí. Xét lề an toàn của tệp khi brief quy định. So với các đặc điểm cần giữ từ mẫu. Chỉ kết luận về định dạng, nền trong suốt, pivot hoặc các khung nếu có dữ kiện kỹ thuật tương ứng.',
   });
   if(criterion==='layout')guides.push({name:'Critique Composition',instructions:composition+' '+rewardGrouping});
-  const readability=gameVisuals[criterion];
+  const readability=artReviewScope(kind)==='standalone'&&criterion==='contrast'?undefined:gameVisuals[criterion];
   if(readability)guides.push({name:'Game Visuals',instructions:readability});
   if(criterion==='render'||criterion==='color')guides.push({
     name:'Art Evaluation Rubric',
@@ -104,7 +139,6 @@ export function comparisonGuide(asset:DirectionAsset, regionKind:Kind|undefined,
     ].filter(Boolean).join(' '),
   });
   if(useUiReview)guides.push({name:'Design Review',instructions:uiReview+(criterion==='layout'?' '+rewardGrouping:'')});
-  if(kind==='Icon')guides.push(iconReview);
   const previousIndex=guides.findIndex(guide=>guide.name===previousGuide);
   return guides[(previousIndex+1)%guides.length];
 }

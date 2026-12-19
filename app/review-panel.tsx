@@ -1,9 +1,10 @@
 'use client';
 
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, ChevronRight, Download, Focus, GitCompareArrows, History, Layers3, Link2, Maximize, Minus, MousePointer2, Pipette, Plus, Ruler, ScanLine, Settings2, Sparkles, SquareDashed, Trash2, Upload, X } from 'lucide-react';
-import { activeAssets, comparisonCandidates, comparisonLabel, comparisonRubric, criteria, criteriaFor, defaultComparisonThreshold, findingCategories, findingCategory, findingCategoryLabels, guidance, kinds, orderVersions, outcomes, priorities, providerLabel, relationRoles, standaloneIconPreviewSize, stages, suitableRules, type Asset, type ComparisonScore, type Criterion, type Finding, type FindingDemoPlan, type FindingDemoResult, type Region, type Review, type Rule, type Workspace } from '../lib/domain';
-import { Badge, dateLabel, Field, imageUrl, Modal, type Call } from './studio';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { ClipboardList, Eye, EyeOff, Images, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, ChevronRight, Download, Focus, GitCompareArrows, History, Layers3, Link2, Maximize, Minus, MousePointer2, Pipette, Plus, Ruler, ScanLine, Settings2, Sparkles, SquareDashed, Trash2, Upload, X } from 'lucide-react';
+import { activeAssets, canRequestFix, requestedFix, artReviewScope, comparisonLabel, comparisonRubric, criteria, criteriaFor, defaultComparisonThreshold, findingCategories, findingCategory, findingCategoryLabels, hasStandaloneSubject, kinds, orderVersions, outcomes, priorities, providerLabel, relationRoles, reviewCriterion, reviewKind as effectiveReviewKind, standaloneIconPreviewSize, stages, suitableRules, type Asset, type ComparisonScore, type Criterion, type Finding, type FindingDemoPlan, type FindingDemoResult, type Region, type Review, type Rule, type Workspace } from '../lib/domain';
+import { Badge, dateLabel, Field, imageUrl, thumbnailUrl, Modal, type Call } from './studio';
 import { RuleEditor, RuleEvidence, screenLimit } from './library';
 import { FindingDemo } from './finding-demo';
 import { downloadAnnotations } from './annotation-export';
@@ -13,16 +14,64 @@ type Mode='select'|'draw'|'color'|'measure';
 type ReviewPane='image'|'setup'|'findings'|'score'|'regions';
 const compactReviewMedia='(max-width: 880px), (max-width: 960px) and (max-height: 500px) and (pointer: coarse)';
 type Detection={kind:Asset['kind'];ambiguity:string;regions:Region[];usage?:string};
-type Props={asset:Asset;data:Workspace;call:Call;toast:(text:string,error?:boolean)=>void;openAsset:(id:string)=>void;openLibrary:()=>void;uploadVersion:()=>void;openModel:()=>void;trashArtwork:()=>void;selectedFinding:string};
+type Props={asset:Asset;candidates:Asset[];ticketDrafts:Map<string,string[]>;data:Workspace;call:Call;toast:(text:string,error?:boolean)=>void;openAsset:(id:string)=>void;openLibrary:()=>void;uploadVersion:()=>void;openModel:()=>void;trashArtwork:()=>void;selectedFinding:string};
 type FindingItem={finding:Finding;review:Review};
 type NumberedFinding=FindingItem & { number:number };
 type ReviewMarker={region:Region;entries:NumberedFinding[]};
 const regionBox=(r:Region)=>[r.x,r.y,r.w,r.h].join(':');
 const findingElementId=(id:string)=>'finding-'+id;
-const needsAnnotation=(finding:Finding)=>finding.state!=='Đã bác'&&['fix','suggestion'].includes(findingCategory(finding));
+function focusResultCard(id:string) {
+  const card=document.getElementById('result-'+findingElementId(id));
+  card?.querySelector<HTMLElement>('.finding-target')?.focus({preventScroll:true});
+  card?.scrollIntoView({block:'nearest'});
+}
+const needsAnnotation=canRequestFix;
+function findingRank(f:Finding) {
+  if(f.state==='Đã bác'||f.resolvedOn)return 100;
+  return (requestedFix(f)?0:({fix:1,suggestion:2,keep:3,unclassified:4})[findingCategory(f)])*10+priorities.indexOf(f.priority);
+}
+function RegionDetail({src,region:r}:{src:Asset;region:Region}){
+  const x=r.x*src.width,y=r.y*src.height,w=r.w*src.width,h=r.h*src.height;
+  if(!w||!h)return null;
+  return <svg className="region-detail" role="img" aria-label={'Chi tiết vùng '+r.label} viewBox={[x,y,w,h].join(' ')}>
+    <svg x={x} y={y} width={w} height={h} overflow="hidden">
+      <image href={imageUrl(src.id)} x={-x} y={-y} width={src.width} height={src.height}/>
+    </svg>
+  </svg>;
+}
 
-function ArtView({asset,zoom,phone=false,fit=false,active,draft,mode='select',onDraw,onPoint,onSelect,markers=[],focusedFinding,onFinding,markerHintId}:{
-  asset:Asset;zoom:number;phone?:boolean;fit?:boolean;active?:Region|null;draft?:Region|null;mode?:Mode;
+const markerSize=44;
+const markerStep=markerSize+6;
+
+// Keep the hit areas separate, including when different reviews mark almost the same box.
+// If the buttons would obscure the image, put them together below it instead.
+function placeMarkers(entries:NumberedFinding[],width:number,height:number) {
+  if(width<markerSize||height<markerSize||entries.length*markerSize**2>width*height*.4)return null;
+  const placed:Point[]=[];
+  const align=(axis:keyof Point,value:number)=>placed.find(p=>Math.abs(p[axis]-value)<=8)?.[axis]??value;
+  for(const {finding} of entries){
+    const r=finding.region!;
+    const x=align('x',Math.min(Math.round(r.x*width),width-markerSize));
+    const y=align('y',Math.min(Math.round(r.y*height),height-markerSize));
+    const right=Math.max(x,(r.x+r.w)*width-markerSize/2);
+    const bottom=Math.max(y,(r.y+r.h)*height-markerSize/2);
+    // Try the nearest free position along the top or left edge of this region.
+    const candidates=[{x,y}];
+    for(const p of placed){
+      candidates.push({x:p.x+markerStep,y},{x,y:p.y+markerStep});
+    }
+    const distance=(p:Point)=>p.x-x+(p.y-y);
+    const slot=candidates.sort((a,b)=>distance(a)-distance(b)).find(p=>
+      p.x>=x&&p.x<=right&&p.x+markerSize<=width&&p.y>=y&&p.y<=bottom&&p.y+markerSize<=height&&
+      placed.every(q=>Math.abs(q.x-p.x)>=markerStep||Math.abs(q.y-p.y)>=markerStep));
+    if(!slot)return null;
+    placed.push(slot);
+  }
+  return placed;
+}
+
+function ArtView({asset,zoom,hide=false,phone=false,fit=false,active,draft,mode='select',onDraw,onPoint,onSelect,markers=[],focusedFinding,onFinding,markerHintId}:{
+  asset:Asset;zoom:number;hide?:boolean;phone?:boolean;fit?:boolean;active?:Region|null;draft?:Region|null;mode?:Mode;
   onDraw?:(region:Region)=>void;onPoint?:(p:Point)=>void;onSelect?:(id:string)=>void;
   markers?:ReviewMarker[];focusedFinding?:string;onFinding?:(item:FindingItem)=>void;markerHintId?:string;
 }) {
@@ -38,10 +87,36 @@ function ArtView({asset,zoom,phone=false,fit=false,active,draft,mode='select',on
   const projected=start&&end?make(start,end):draft;
   const percent=Math.round(zoom*100);
   const width=phone&&asset.displayWidth?asset.displayWidth+'px':fit?`min(${percent}%, ${percent*asset.width/asset.height}cqh)`:`${percent}%`;
-  const visibleMarkers=mode==='select'?markers:[];
+  const visibleMarkers=mode==='select'&&!hide?markers:[];
   const marked=(region:Region)=>visibleMarkers.some(marker=>regionBox(marker.region)===regionBox(region));
-  return <div className={'art-viewport '+(phone?'game-preview':'')}>
-    <div className={'art-canvas mode-'+mode} style={{width,maxWidth:phone?'none':undefined,aspectRatio:phone&&asset.displayWidth&&asset.displayHeight?`${asset.displayWidth}/${asset.displayHeight}`:`${asset.width}/${asset.height}`}}
+  const canvas=useRef<HTMLDivElement>(null);
+  const [size,setSize]=useState({width:0,height:0});
+  const hasMarkers=visibleMarkers.length>0;
+  useLayoutEffect(()=>{
+    const node=canvas.current;
+    if(!node||!hasMarkers)return;
+    const measure=()=>{
+      const {width,height}=node.getBoundingClientRect();
+      setSize({width:Math.floor(width),height:Math.floor(height)});
+    };
+    measure();
+    const observer=new ResizeObserver(measure);
+    observer.observe(node);
+    return ()=>observer.disconnect();
+  },[hasMarkers,width]);
+  const entries=visibleMarkers.flatMap(marker=>marker.entries).sort((a,b)=>a.number-b.number);
+  const positions=placeMarkers(entries,size.width,size.height);
+  const buttons=entries.map((item,index)=>{
+    const {finding,number}=item;
+    const tone=findingCategory(finding);
+    const label=`Xem góp ý ${number} · ${finding.region?.label} · ${findingCategoryLabels[tone]}`;
+    const position=positions?.[index];
+    return <button key={finding.id} type="button" className="review-marker-number" data-review-category={tone} title={label}
+      style={{width:markerSize,height:markerSize,left:position?.x,top:position?.y}}
+      aria-label={label} aria-describedby={markerHintId} aria-pressed={finding.id===focusedFinding} onClick={()=>onFinding?.(item)}><span>{number}</span></button>;
+  });
+  return <><div className={'art-viewport '+(phone?'game-preview':'')}>
+    <div ref={canvas} className={'art-canvas mode-'+mode+(hide?' art-clean':'')} style={{width,maxWidth:phone?'none':undefined,aspectRatio:phone&&asset.displayWidth&&asset.displayHeight?`${asset.displayWidth}/${asset.displayHeight}`:`${asset.width}/${asset.height}`}}
       onPointerDown={e=>{if(mode==='draw'&&onDraw){e.currentTarget.setPointerCapture(e.pointerId);const p=coords(e);setStart(p);setEnd(p);}}}
       onPointerMove={e=>{if(start)setEnd(coords(e));}}
       onPointerUp={e=>{const p=coords(e);if(start&&onDraw){const r=make(start,p);if(r.w>.005&&r.h>.005)onDraw(r);setStart(null);setEnd(null);}
@@ -54,35 +129,30 @@ function ArtView({asset,zoom,phone=false,fit=false,active,draft,mode='select',on
       {visibleMarkers.map(({region,entries})=>{
         const selected=entries.find(({finding})=>finding.id===focusedFinding);
         const category=findingCategory((selected||entries[0]).finding);
-        const box=boxStyle(region);
-        return <Fragment key={regionBox(region)}>
-          <div className={'review-marker'+(selected?' review-marker-active':'')} data-review-category={category} style={box} aria-hidden="true"/>
-          <div className="review-marker-chips" data-active={!!selected} style={{
-            left:`clamp(0px, ${box.left}, calc(100% - var(--review-marker-target) * ${entries.length}))`,
-            top:`clamp(0px, ${box.top}, calc(100% - var(--review-marker-target)))`,
-          }}>{entries.map(item=>{
-            const {finding,number}=item;
-            const tone=findingCategory(finding);
-            const label=`Xem góp ý ${number} · ${finding.region?.label} · ${findingCategoryLabels[tone]}`;
-            return <button key={finding.id} type="button" className="review-marker-number" data-review-category={tone} title={label}
-              aria-label={label} aria-describedby={markerHintId} aria-pressed={item===selected} onClick={()=>onFinding?.(item)}><span>{number}</span></button>;
-          })}</div>
-        </Fragment>;
+        return <div key={regionBox(region)} className={'review-marker'+(selected?' review-marker-active':'')} data-review-category={category} style={boxStyle(region)} aria-hidden="true"/>;
       })}
+      {positions&&buttons}
       {projected&&<div className="annotation annot-active passive draft" style={boxStyle(projected)}/>}
       {onSelect&&asset.colors.map(c=><i key={c.id} className="pixel-point" title={c.hex+' · '+c.role} style={{left:c.x*100+'%',top:c.y*100+'%',background:c.hex}}/>)}
       {!!onSelect&&!!asset.distances.length&&<svg className="distance-lines" viewBox={`0 0 ${asset.width} ${asset.height}`} preserveAspectRatio="none">{asset.distances.map(d=><line key={d.id} x1={d.x1*asset.width} y1={d.y1*asset.height} x2={d.x2*asset.width} y2={d.y2*asset.height} vectorEffect="non-scaling-stroke"/>)}</svg>}
       {mark&&mode==='measure'&&<i className="pixel-point" style={{left:mark.x*100+'%',top:mark.y*100+'%'}}/>}
     </div>
-  </div>;
+  </div>
+    {hasMarkers&&size.width>0&&!positions&&<div className="review-marker-strip" role="group" aria-label="Các vùng góp ý">{buttons}</div>}
+  </>;
 }
 const boxStyle=(r:Region)=>({left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'});
 
-export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadVersion,openModel,trashArtwork,selectedFinding}:Props) {
+export function ReviewPanel({asset,candidates,ticketDrafts,data,call,toast,openAsset,openLibrary,uploadVersion,openModel,trashArtwork,selectedFinding}:Props) {
   const versions=data.assets.filter(a=>a.groupId===asset.groupId).sort(orderVersions);
   const before=versions.find(v=>orderVersions(v,asset)>0);
   const [tab,setTab]=useState<'review'|'history'|'context'>('review');
-  const [pane,setPane]=useState<ReviewPane>(selectedFinding?'findings':'setup');
+  const [pane,setPane]=useState<ReviewPane>(selectedFinding||data.reviews.some(r=>r.assetId===asset.id&&r.findings.length)?'findings':'setup');
+  const [slot,setSlot]=useState<HTMLElement|null>(null);
+  useLayoutEffect(()=>setSlot(document.getElementById('review-decision-slot')),[]);
+  const [showAll,setShowAll]=useState(false);
+  const [hideMarks,setHideMarks]=useState(false);
+  const [draftIds,setDraftIds]=useState<string[]|undefined>(()=>ticketDrafts.get(asset.id));
   const findingsPane=useRef<HTMLDivElement>(null);
   const setupHeading=useRef<HTMLHeadingElement>(null);
   const artworkHeading=useRef<HTMLHeadingElement>(null);
@@ -90,9 +160,7 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
   const focusAfterNavigation=useRef<'image'|'finding'|null>(null);
   const [regionId,setRegionId]=useState('');
   const [criterion,setCriterion]=useState<Criterion>(criteriaFor(asset.kind)[0]);
-  const [refIds,setRefIds]=useState<string[]|null>(null);
   const [compare,setCompare]=useState('');
-  const [scoreReferenceId,setScoreReferenceId]=useState('');
   const [scoreThreshold,setScoreThreshold]=useState<string|null>(null);
   const [editingScore,setEditingScore]=useState(false);
   const scoreFormId=useId();
@@ -106,8 +174,10 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
   const [colorPoint,setColorPoint]=useState<Point|null>(null);
   const [measureStart,setMeasureStart]=useState<Point|null>(null);
   const [pair,setPair]=useState<[Point,Point]|null>(null);
-  const [modal,setModal]=useState<'finding'|'decision'|'resolve'|'finalize'|'meta'|'link'|'reference'|'result'|null>(null);
+  const [modal,setModal]=useState<'finding'|'decision'|'resolve'|'finalize'|'meta'|'link'|'reference'|'result'|'switch'|'ticket'|null>(null);
   const [openedResult,setOpenedResult]=useState<Review|null>(null);
+  const [resultFindingId,setResultFindingId]=useState('');
+  const focusResultFinding=useRef(false);
   const [demo,setDemo]=useState<{id:string;plan:FindingDemoPlan}|null>(null);
   const [demoRequest,setDemoRequest]=useState('');
   const [exporting,setExporting]=useState(false);
@@ -117,31 +187,29 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
   const [pending,setPending]=useState('');
   const triedAutoKind=useRef(false);
   const region=asset.regions.find(r=>r.id===regionId) || null;
-  const reviewKind=region?.kind || asset.kind;
+  const reviewKind=effectiveReviewKind(asset.kind,region?.kind);
   const applicable=criteriaFor(reviewKind);
   const activeCriterion=applicable.includes(criterion)?criterion:applicable[0];
   const savedReference=data.rules.find(rule=>rule.afterId===asset.id&&rule.state==='Đã duyệt'&&
     rule.criterion===activeCriterion&&(rule.region?.id||'')===regionId);
   const selectable=activeAssets(data.assets,data.trash);
   const selectableById=new Map(selectable.map(item=>[item.id,item]));
-  const suggestions=suitableRules(data.rules.filter(rule=>selectableById.has(rule.afterId)),asset,reviewKind,activeCriterion);
-  const candidates=comparisonCandidates(selectable,asset,reviewKind);
-  const sameKind=(candidate:Asset)=>reviewKind!=='Chưa phân loại'&&candidate.kind===reviewKind;
-  const sameKindCandidates=candidates.filter(sameKind);
-  const references=refIds===null?suggestions.slice(0,3):suggestions.filter(r=>refIds.includes(r.id));
+  const suggestions=suitableRules(data.rules.filter(rule=>selectableById.has(rule.afterId)),asset,reviewKind,activeCriterion)
+    .filter(rule=>artReviewScope(reviewKind)!=='standalone'||hasStandaloneSubject(selectableById.get(rule.afterId),rule.region,reviewKind));
   const current=data.reviews.filter(r=>r.assetId===asset.id).sort((a,b)=>b.created.localeCompare(a.created));
   const olderIds=new Set(versions.filter(v=>orderVersions(v,asset)>0).map(v=>v.id));
   const older=data.reviews.filter(r=>olderIds.has(r.assetId));
   const scoreHistory=[...current,...older].flatMap(review=>review.comparison?[{review,score:review.comparison}]:[])
     .sort((a,b)=>b.review.created.localeCompare(a.review.created));
   const currentItems=current.flatMap(review=>review.findings.map(finding=>({finding,review})));
-  const olderItems=older.flatMap(review=>review.findings.filter(f=>f.state==='Đã xác nhận'&&f.outcome==='Cần xem lại').map(finding=>({finding,review})));
-  const items=[...currentItems,...olderItems];
+  const olderItems=older.flatMap(review=>review.findings.filter(f=>f.state==='Đã xác nhận'&&f.outcome==='Cần xem lại'&&f.inTicket!==false).map(finding=>({finding,review})));
+  const ranked=currentItems.slice().sort((a,b)=>findingRank(a.finding)-findingRank(b.finding));
+  const items=[...ranked,...olderItems];
   const latestFocus=items.find(item=>item.finding.id===focus?.finding.id) || focus;
   const focusedIndex=items.findIndex(item=>item.finding.id===latestFocus?.finding.id);
   const markerNumbers=new Map<string,number>();
   const markersByAsset=new Map<string, Map<string,ReviewMarker>>();
-  const spatialFindings=items.filter(item=>item.finding.region).sort((a,b)=>a.review.created.localeCompare(b.review.created));
+  const spatialFindings=[...currentItems,...olderItems].filter(item=>item.finding.region).sort((a,b)=>a.review.created.localeCompare(b.review.created));
   spatialFindings.forEach((item,index)=>{
     const {finding,review}=item;
     const position=finding.region;
@@ -156,7 +224,7 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
     markers.set(box,marker);
   });
   const markersFor=(id:string)=>Array.from(markersByAsset.get(id)?.values() ?? []);
-  const scoreReference=suggestions.find(rule=>rule.id===scoreReferenceId) || references[0] || suggestions[0];
+  const scoreReference=suggestions[0];
   const currentScope=(review:Review)=>review.criterion===activeCriterion&&(review.region?.id||'')===regionId;
   const lastScore=current.find(review=>review.comparison&&currentScope(review)&&review.references[0]?.id===scoreReference?.id);
   const savedScore=lastScore||current.find(review=>review.comparison&&currentScope(review));
@@ -172,37 +240,20 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
     displayedResult&&currentScope(displayedResult)?savedScore:
     current.find(review=>review.comparison&&resultScope(review));
   const threshold=scoreThreshold ?? String(lastScore?.comparison?.threshold ?? defaultComparisonThreshold);
-  const automaticRule=references[0];
-  const manualPeer=selectableById.get(compare);
-  const peer=compare==='none'?undefined:manualPeer ?? (automaticRule&&selectableById.get(automaticRule.afterId));
+  const peer=selectableById.get(compare);
   const currentMarkers=markersFor(asset.id);
   const peerMarkers=peer?markersFor(peer.id):[];
-  const showMarkerHint=mode==='select'&&(currentMarkers.length>0||peerMarkers.length>0);
-  const visibleRule=peer && (manualPeer&&scoreReference?.afterId===peer.id?scoreReference:
-    references.find(rule=>rule.afterId===peer.id) || suggestions.find(rule=>rule.afterId===peer.id));
-  const pastReferences=latestFocus?.review.references||[];
-  const pastRule=peer&&!visibleRule?pastReferences.find(rule=>rule.afterId===peer.id):undefined;
-  const compareGroups=[
-    {label:'Mẫu chuẩn đã duyệt cho tiêu chí này',options:suggestions.map(rule=>({id:rule.afterId,label:rule.title}))},
-    {label:'Mẫu tại lúc góp ý',options:pastReferences.map(rule=>({id:rule.afterId,label:rule.title}))},
-    {label:'Phiên bản của ảnh này',options:versions.filter(v=>v.id!==asset.id).map(v=>({id:v.id,label:v.version+' · '+dateLabel(v.date||v.created)}))},
-    {label:'Ảnh ngữ cảnh',options:asset.relations.map(r=>({id:r.assetId,label:r.role+' · '+(selectableById.get(r.assetId)?.name||'')}))},
-    {label:'Ảnh tham khảo cùng loại',options:sameKindCandidates.map(item=>({id:item.id,label:item.name+' · '+item.version}))},
-    {label:'Ảnh tham khảo khác trong kho',options:candidates.filter(item=>!sameKind(item)).map(item=>({id:item.id,label:item.name+' · '+item.kind+' · '+item.version}))},
-  ];
-  const listedPeerIds=new Set<string>([asset.id]);
-  for (const group of compareGroups) {
-    group.options=group.options.filter(option=>{
-      if(listedPeerIds.has(option.id)||!selectableById.has(option.id))return false;
-      listedPeerIds.add(option.id);
-      return true;
-    });
-  }
-  if(manualPeer&&!listedPeerIds.has(manualPeer.id))compareGroups.push({label:'Ảnh đang chọn',options:[{id:manualPeer.id,label:manualPeer.name+' · '+manualPeer.version}]});
+  const resultFindings=popupReview?.findings??[];
+  const resultFinding=resultFindings.find(finding=>finding.id===resultFindingId)||
+    resultFindings.find(needsAnnotation)||resultFindings[0];
+  const resultMarkers=currentMarkers.flatMap(({region,entries})=>{
+    const matches=entries.filter(({review})=>review.id===popupReview?.id);
+    return matches.length?[{region,entries:matches}]:[];
+  });
+  const clean=hideMarks&&mode==='select';
+  const showMarkerHint=!clean&&mode==='select'&&(currentMarkers.length>0||peerMarkers.length>0);
   const activeMarker=latestFocus?.review.assetId===asset.id?latestFocus.finding.region:region;
-  const previewRule=visibleRule||pastRule;
-  const referenceMarker=latestFocus?.review.assetId===peer?.id?latestFocus?.finding.region:previewRule?previewRule.region:
-    peer?[...references,...pastReferences].find(rule=>rule.beforeId===peer.id)?.beforeRegion:null;
+  const referenceMarker=latestFocus?.review.assetId===peer?.id?latestFocus?.finding.region:null;
   const approval=data.approvals.find(a=>a.assetId===asset.id);
   const finalized=!!approval||asset.stage==='Đã chốt';
   const needsVersion=asset.stage==='Cần sửa'||asset.stage==='Đang sửa';
@@ -212,6 +263,40 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
     setPending(action);
     try{return await call<T>(action,input,message,refresh);}finally{setPending('');}
   };
+  const canOrder=!finalized&&versions[0]?.id===asset.id;
+  const confirmed=currentItems.map(i=>i.finding).filter(requestedFix);
+  const picks=new Set(draftIds??confirmed.map(f=>f.id));
+  const ticket=ranked.map(i=>i.finding).filter(f=>canOrder&&picks.has(f.id)&&canRequestFix(f));
+  const savedTicket=!!ticket.length&&confirmed.length===ticket.length&&confirmed.every(f=>picks.has(f.id));
+  function toggleTicket(f:Finding){
+    const ids=ticket.map(entry=>entry.id);
+    const next=ids.includes(f.id)?ids.filter(id=>id!==f.id):[...ids,f.id];
+    setDraftIds(next);
+    ticketDrafts.set(asset.id,next);
+  }
+  function ticketProps(f:Finding){
+    return canOrder&&canRequestFix(f)?{checked:picks.has(f.id),onTicket:()=>toggleTicket(f)}:{};
+  }
+  async function sendTicket(){
+    if(!ticket.length||pending)return;
+    if(await run('requestChanges',{id:asset.id,findingIds:ticket.map(f=>f.id)},'Đã lưu phiếu vào Danh sách sửa.')){
+      ticketDrafts.delete(asset.id);setDraftIds(undefined);
+      setModal(null);chooseFinding(ranked.find(i=>i.finding.id===ticket[0].id)!);
+    }
+  }
+  const list=candidates.some(a=>a.id===asset.id)?candidates:[asset,...candidates];
+  const nextAsset=list[(list.findIndex(a=>a.id===asset.id)+1)%list.length];
+  const filmstrip=<div className="art-switch-list">{list.map(a=>
+    <button key={a.id} disabled={!!pending} aria-current={a.id===asset.id?'true':undefined} onClick={()=>{
+      if(a.id!==asset.id)openAsset(a.id);else setModal(null);
+    }}>
+      <img src={thumbnailUrl(a.id)} alt="" loading="lazy"/>
+      <span><strong title={a.name}>{a.id===asset.id?'✓ ':''}{a.name}</strong><small>{a.kind} · {a.version}</small><small>{a.stage}</small></span>
+    </button>)}</div>;
+  useLayoutEffect(()=>{
+    const selected=document.querySelector<HTMLElement>('.review-strip [aria-current=true]');
+    if(tab==='review'&&selected?.offsetHeight)selected.scrollIntoView({block:'nearest'});
+  },[asset.id,tab]);
   const recognize=async()=>{
     const result=await run<Detection>('recognize',{id:asset.id},undefined,false);
     if(result)setDetection(result);
@@ -222,14 +307,14 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
     void run<Detection>('recognize',{id:asset.id,applyKind:true});
   },[asset.id,asset.kind,data.ai,pending]);
   useEffect(()=>{
-    if(!selectedFinding)return;
     const found=items.find(item=>item.finding.id===selectedFinding);
     if(found)chooseFinding(found);
+    else if(ranked[0]&&!window.matchMedia(compactReviewMedia).matches)setFocus(ranked[0]);
   },[selectedFinding]);
   useEffect(()=>{
     const compact=window.matchMedia(compactReviewMedia);
     if(compact.matches&&!selectedFinding)setPane('image');
-    const sync=()=>{if(!compact.matches)setPane(current=>current==='image'?'setup':current);};
+    const sync=()=>{if(!compact.matches)setPane(current=>current==='image'?(items.length?'findings':'setup'):current);};
     compact.addEventListener('change',sync);
     return ()=>compact.removeEventListener('change',sync);
   },[selectedFinding]);
@@ -243,6 +328,11 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
     if(target.top<viewport.top||target.bottom>viewport.bottom)body.scrollTop+=target.top-viewport.top-6;
   },[pane,latestFocus?.finding.id]);
   useLayoutEffect(()=>{
+    if(modal!=='result'||!focusResultFinding.current||!resultFinding)return;
+    focusResultFinding.current=false;
+    focusResultCard(resultFinding.id);
+  },[modal,resultFinding?.id]);
+  useLayoutEffect(()=>{
     if(modal||tab!=='review'||!focusAfterNavigation.current)return;
     const moveTo=focusAfterNavigation.current;
     focusAfterNavigation.current=null;
@@ -254,10 +344,11 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
     if(latestFocus)document.getElementById(findingElementId(latestFocus.finding.id))?.querySelector<HTMLElement>('.finding-target')?.focus({preventScroll:true});
   },[modal,tab,pane,latestFocus?.finding.id]);
   function chooseFinding(item:FindingItem) {
-    setFocus(item);setTab('review');setPane('findings');setDemo(null);
+    setFocus(item);setTab('review');setPane('findings');setDemo(null);setMode('select');setHideMarks(false);
+    if(ranked.findIndex(i=>i.finding.id===item.finding.id)>=3)setShowAll(true);
     const match=item.review.assetId===asset.id?asset.regions.find(r=>r.id===item.finding.region?.id):null;
-    setRegionId(match?.id||'');setCriterion(item.finding.criterion);setRefIds(null);
-    setCompare(item.review.assetId!==asset.id?item.review.assetId:item.review.references.find(r=>item.finding.sourceIds.includes(r.id))?.afterId || '');
+    setRegionId(match?.id||'');setCriterion(item.finding.criterion);
+    setCompare(item.review.assetId!==asset.id?item.review.assetId:'');
   }
   function revealImage() {
     if(window.matchMedia(compactReviewMedia).matches)setPane('image');
@@ -271,21 +362,16 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
     else chooseFinding(item);
   }
   function select(id:string) {
-    setRegionId(id);setFocus(null);setRefIds(null);setDemo(null);
+    setRegionId(id);setFocus(null);setDemo(null);
   }
   function changeCriterion(next:Criterion) {
-    setCriterion(next);setRefIds(null);setFocus(null);setDemo(null);
-    setCompare(current=>current==='none'?current:'');
+    setCriterion(next);setFocus(null);setDemo(null);
   }
-  function showScoreReference(rule:Rule) {
-    setScoreReferenceId(rule.id);
-    setDemo(null);
-    setFocus(null);
-    setCompare(rule.afterId);
-  }
-  const target={id:asset.id,regionId,criterion:activeCriterion,referenceIds:references.map(r=>r.id)};
+  const target={id:asset.id,regionId,criterion:activeCriterion};
   const showResult=(review:Review)=>{
     setEditingScore(false);
+    setResultFindingId('');
+    focusResultFinding.current=false;
     setOpenedResult(review);
     setModal('result');
   };
@@ -326,50 +412,35 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
   async function reviewWithAi() {
     const result=await run<Review>('aiReview',target,'Đã lưu lượt review AI.');
     if(result){
-      setFocus(result.findings[0]?{review:result,finding:result.findings[0]}:null);
+      const first=result.findings.find(canRequestFix)||result.findings[0];
+      if(first)chooseFinding({review:result,finding:first});
       showResult(result);
     }
   }
   async function submitScore(e:FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if(!scoreReference)return;
-    showScoreReference(scoreReference);
-    const result=await run<Review>('scoreComparison',{id:asset.id,regionId,criterion:activeCriterion,referenceId:scoreReference.id,threshold:Number(threshold)},'Đã lưu kết quả so sánh.');
+    const result=await run<Review>('scoreComparison',{...target,threshold:Number(threshold)},'Đã lưu kết quả chấm điểm.');
     if(result){setScoreThreshold(null);showResult(result);}
   }
-  function scoreControls(showPair:boolean, result?:Review) {
+  function scoreControls(result?:Review) {
     if(!scoreReference)return <div className="stack">
-      <p className="hint">Cần một mẫu khác đã duyệt, cùng loại và tiêu chí để chấm điểm.</p>
+      <p className="hint">Chưa có chuẩn đã duyệt phù hợp để chấm điểm. Bạn vẫn có thể review bằng AI.</p>
       <button className="text-button" onClick={openLibrary}>Mở thư viện chuẩn art <ArrowRight size={13}/></button>
     </div>;
-    const formId=scoreFormId+(showPair?'-pane':'-dialog');
     const showForm=!result||editingScore;
-    const showCompare=showPair&&(showForm||result?.references[0]?.id===scoreReference.id);
     return <div className="stack">
-      {(showCompare||result)&&<div className="button-row">
-        {showCompare&&<button type="button" className="button compact" onClick={()=>{showScoreReference(scoreReference);revealImage();}}>Xem mẫu đang chọn</button>}
-        {result&&<button type="button" className="button compact score-options-toggle" aria-expanded={showForm} aria-controls={formId} onClick={()=>setEditingScore(!editingScore)}>
+      {result&&<div className="button-row">
+        <button type="button" className="button compact score-options-toggle" aria-expanded={showForm} aria-controls={scoreFormId} onClick={()=>setEditingScore(!editingScore)}>
           {showForm?'Ẩn tùy chọn':'Chấm lại'} <ChevronDown size={14}/>
-        </button>}
+        </button>
       </div>}
-      <form id={formId} className="stack score-controls-form" hidden={!showForm} onSubmit={submitScore}>
-        <Field label="Mẫu dùng để chấm"><select value={scoreReference.id} onChange={e=>{
-          const rule=suggestions.find(item=>item.id===e.target.value);
-          if(rule)showScoreReference(rule);
-        }}>{suggestions.map(rule=><option key={rule.id} value={rule.id}>{rule.title} · v{rule.revision}</option>)}</select></Field>
+      <form id={scoreFormId} className="stack score-controls-form" hidden={!showForm} onSubmit={submitScore}>
         <Field label="Ngưỡng đạt trên 100"><input type="number" min={0} max={100} step={1} required value={threshold} onChange={e=>setScoreThreshold(e.target.value)}/></Field>
         <div className="button-row"><button className="button primary compact ai-action" aria-busy={pending==='scoreComparison'} disabled={!!pending}><Sparkles size={15}/>{pending==='scoreComparison'?'Đang chấm điểm…':'Chấm điểm bằng AI'}</button></div>
       </form>
     </div>;
   }
-  const resultScorePanel=displayedResult&&<section className="stack" key="score">
-    <h3>Chấm điểm</h3>
-    {popupScore?.comparison&&<><p className="hint">{popupScore.references[0]?.title||'Mẫu đối chiếu đã bị xóa'}</p><ScoreResult score={popupScore.comparison} compact/></>}
-    {currentScope(displayedResult)&&scoreControls(false,popupScore)}
-  </section>;
-  const referenceDisplay=visibleRule?'Mẫu chuẩn đã duyệt':pastRule?'Mẫu tại lúc góp ý':
-    peer?.groupId===asset.groupId?'Phiên bản đối chiếu':'Ảnh tham khảo';
-  const referenceTitle=previewRule?.title||peer?.name;
   function point(p:Point) {
     if(mode==='color')setColorPoint(p);
     if(mode==='measure'){
@@ -386,7 +457,17 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
     requestAnimationFrame(()=>setupHeading.current?.focus({preventScroll:true}));
   }
   const readForm=(e:FormEvent<HTMLFormElement>)=>{e.preventDefault();return Object.fromEntries(new FormData(e.currentTarget));};
+  const decisionAction=ticket.length?
+    <button className="button primary" disabled={!!pending} onClick={()=>setModal('ticket')}><ClipboardList size={16}/>{savedTicket?'Xem phiếu':'Yêu cầu sửa'} ({ticket.length})</button>:
+    finalized?<Badge value="Đã chốt"/>:<button className="button primary" disabled={!!pending} onClick={()=>setModal('finalize')}><CheckCircle2 size={16}/> Chốt bản art</button>;
   return <>
+    {slot&&tab==='review'&&createPortal(<div className="review-actions">
+      <div className="ticket-status" aria-live="polite"><strong>{ticket.length?(savedTicket?'Đã lưu phiếu sửa':'Phiếu sửa · '+ticket.length+' mục'):finalized?'Đã duyệt':canOrder?'Phiếu sửa':'Phiên bản cũ'}</strong>
+        <small>{ticket.length?ticket.map(f=>f.region?.label||criteria[f.criterion]).join(' · '):finalized?asset.version:canOrder?'Chọn góp ý cần sửa hoặc chốt bản art.':'Mở bản mới nhất để yêu cầu sửa.'}</small>
+      </div>
+      {list.length>1&&<button className="button" disabled={!!pending} onClick={()=>openAsset(nextAsset.id)}>{savedTicket||finalized?'Ảnh tiếp':'Xem sau'}<ArrowRight size={15}/></button>}
+      {decisionAction}
+    </div>,slot)}
     <div className="page-intro detail-intro">
       <div>
         <h1 title={asset.name}>{asset.name}</h1>
@@ -396,7 +477,7 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
         {finalized?<Badge value="Đã chốt"/>:<select aria-label="Trạng thái artwork" value={asset.stage} onChange={e=>void setStage(e.target.value)}>{stages.filter(s=>s!=='Đã chốt').map(s=><option key={s}>{s}</option>)}</select>}
         {!finalized&&shouldReview&&<button className="button primary" onClick={startReview}><ScanLine size={16}/> {asset.stage==='Chờ duyệt lại'?'Duyệt lại':'Bắt đầu review'}</button>}
         <button className={'button'+(!finalized&&needsVersion?' primary':'')} onClick={uploadVersion}><Upload size={16}/> Tải bản mới</button>
-        {!finalized&&<button className={'button'+(!shouldReview&&!needsVersion?' primary':'')} onClick={()=>setModal('finalize')}><CheckCircle2 size={17}/> Chốt bản art</button>}
+        <button className="button review-switch" disabled={!!pending} onClick={()=>setModal('switch')}><Images size={16}/> Đổi ảnh</button>
       </div>
     </div>
     <div className="detail-tabs">
@@ -414,9 +495,15 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
         <button className="button compact" aria-pressed={pane==='regions'} onClick={()=>setPane('regions')}>Vùng &amp; đo</button>
       </div>
       <div className="review-layout">
+      <aside className="panel review-strip" aria-label="Danh sách artwork"><div className="panel-head"><h2>Danh sách art <span className="total">{list.length}</span></h2></div>{filmstrip}</aside>
       <div className="review-main">
         <section className="panel review-art">
-          <div className="panel-head"><div><h2 ref={artworkHeading} tabIndex={-1}><GitCompareArrows size={18}/> Đối chiếu artwork</h2><small>Ảnh gốc · {asset.width} × {asset.height} px</small></div><a className="icon-btn" title="Tải ảnh gốc" aria-label="Tải ảnh gốc" href={imageUrl(asset.id)+'?download'}><Download size={17}/></a></div>
+          <div className="panel-head"><div><h2 ref={artworkHeading} tabIndex={-1}><ScanLine size={18}/> Artwork đang review</h2><small>Ảnh gốc · {asset.width} × {asset.height} px</small></div><div className="button-row">
+            {!demo&&mode==='select'&&(markerNumbers.size>0||asset.regions.length>0||asset.colors.length>0||asset.distances.length>0)&&
+              <button className="button compact mark-toggle" aria-pressed={clean} onClick={()=>setHideMarks(!clean)}>
+                {clean?<Eye size={15}/>:<EyeOff size={15}/>} {clean?'Hiện đánh dấu':'Ẩn đánh dấu'}
+              </button>}
+            <a className="icon-btn" title="Tải ảnh gốc" aria-label="Tải ảnh gốc" href={imageUrl(asset.id)+'?download'}><Download size={17}/></a></div></div>
           {demo?<FindingDemo key={demo.id} asset={asset} plan={demo.plan} close={()=>setDemo(null)} exporting={exporting} onExport={target=>{
             const item=currentItems.find(({finding})=>finding.id===demo.id);
             if(item)void exportFindings([item.finding],target?{...demo.plan,target}:undefined);
@@ -432,13 +519,13 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
             <button className={'button compact '+(phone?'selected':'')} disabled={!asset.displayWidth} onClick={()=>setPhone(!phone)} title={asset.displayWidth?'Xem ở kích thước game':'Nhập kích thước trong tab Ngữ cảnh'}>{phone?`${asset.displayWidth} × ${asset.displayHeight||'auto'} px`:'Kích thước game'}</button>
           </div>
           {mode!=='select'&&<p className="tool-hint">{mode==='draw'?'Kéo trên ảnh để khoanh vùng.':mode==='color'?'Bấm vào một pixel trên ảnh gốc để chấm màu.':measureStart?'Bấm điểm cuối để xem khoảng cách trên ảnh gốc.':'Bấm lần lượt hai điểm trên ảnh gốc để đo.'}</p>}
-          {showMarkerHint&&<p className="review-marker-hint" id={markerHintId}><MousePointer2 size={15} aria-hidden="true"/> Bấm vào số trên ảnh để xem góp ý.</p>}
+          {mode==='select'&&(showMarkerHint||clean)&&<p className="review-marker-hint" id={markerHintId}><MousePointer2 size={15} aria-hidden="true"/> {clean?'Đang xem ảnh gốc.':'Bấm vào số để xem vùng ảnh và góp ý.'}</p>}
           <div className={'compare-grid '+(!peer?'single':'')}>
             <div className="compare-cell"><div className="compare-label"><i/> Đang review <span>{asset.version}</span></div>
-              <ArtView asset={asset} zoom={zoom} fit phone={phone} mode={mode} active={activeMarker} draft={draft} onSelect={select}
+              <ArtView asset={asset} hide={clean} zoom={zoom} fit phone={phone} mode={mode} active={activeMarker} draft={draft} onSelect={select}
                 markers={currentMarkers} focusedFinding={latestFocus?.finding.id} onFinding={showFindingOnImage} markerHintId={showMarkerHint?markerHintId:undefined}
                 onDraw={r=>{setDraft(redraw?{...redraw,x:r.x,y:r.y,w:r.w,h:r.h}:r);setRedraw(null);setMode('select');}} onPoint={point}/></div>
-            {peer&&<div className="compare-cell compare-reference"><div className="compare-label secondary" title={referenceTitle}><i/><strong className="comparison-name">{referenceDisplay} · {referenceTitle}</strong><span>{peer.version}</span></div><ArtView asset={peer} zoom={zoom} fit phone={phone&&!!peer.displayWidth} active={referenceMarker} markers={peerMarkers} focusedFinding={latestFocus?.finding.id} onFinding={showFindingOnImage} markerHintId={showMarkerHint?markerHintId:undefined}/></div>}
+            {peer&&<div className="compare-cell compare-reference"><div className="compare-label secondary" title={peer.name}><i/><strong className="comparison-name">Phiên bản đối chiếu · {peer.name}</strong><span>{peer.version}</span></div><ArtView asset={peer} hide={clean} zoom={zoom} fit phone={phone&&!!peer.displayWidth} active={referenceMarker} markers={peerMarkers} focusedFinding={latestFocus?.finding.id} onFinding={showFindingOnImage} markerHintId={showMarkerHint?markerHintId:undefined}/></div>}
           </div>
           {imageFinding&&mode==='select'&&<div className="review-image-finding" ref={imageFindingSummary} tabIndex={-1} data-review-category={findingCategory(imageFinding)}>
             <div><strong>{imageFinding.region?.label}</strong><p>{imageFinding.observation}</p></div>
@@ -447,21 +534,12 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
               setPane('findings');
             }}>Xem góp ý <ArrowRight size={14}/></button>
           </div>}
-          <div className="panel-footer comparison-picker">
-            <label className="inline-select">So sánh với <select aria-label="Ảnh đối chiếu" value={compare==='none'||manualPeer?compare:''} onChange={e=>setCompare(e.target.value)}>
-              <option value="">Tự chọn mẫu đã duyệt</option><option value="none">Chỉ xem ảnh đang review</option>
-              {compareGroups.filter(group=>group.options.length).map(group=><optgroup key={group.label} label={group.label}>
-                {group.options.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}
-              </optgroup>)}
-            </select></label>
+          {(peer||reviewKind==='Chưa phân loại')&&<div className="panel-footer comparison-picker">
+            {peer&&<button className="button compact" onClick={()=>setCompare('')}>Chỉ xem ảnh đang review</button>}
             {reviewKind==='Chưa phân loại'&&(pending==='recognize'
-              ? <p className="hint" role="status">Đang nhận diện loại art để ghép ảnh đối chiếu…</p>
+              ? <p className="hint" role="status">Đang nhận diện loại art…</p>
               : <button className="text-button" onClick={()=>setModal('meta')}>Chọn loại art</button>)}
-            {reviewKind!=='Chưa phân loại'&&!peer&&compare!=='none'&&<p className="hint">{suggestions.length
-              ?'Chọn mẫu trong Thiết lập để tự ghép ảnh.'
-              :'Chưa có mẫu đã duyệt cho tiêu chí này. Bạn có thể chọn ảnh tham khảo để xem cạnh nhau.'}</p>}
-            {manualPeer&&!visibleRule&&<p className="hint">Ảnh này chỉ để tham khảo khi xem cạnh nhau.</p>}
-          </div>
+          </div>}
           </>}
         </section>
       </div>
@@ -483,21 +561,8 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
         <section className="panel review-pane" hidden={pane!=='setup'&&pane!=='image'}><div className="panel-head"><h2 ref={setupHeading} tabIndex={-1}><ScanLine size={17}/> Thiết lập review</h2></div>
           <div className="panel-content stack review-pane-body">
             <Field label="Vùng review"><select value={regionId} onChange={e=>select(e.target.value)}><option value="">Toàn ảnh · {asset.kind}</option>{asset.regions.map(r=><option key={r.id} value={r.id}>{r.label} · {r.kind}</option>)}</select></Field>
-            <Field label="Tiêu chí"><select value={activeCriterion} onChange={e=>changeCriterion(e.target.value as Criterion)}>{applicable.map(key=><option key={key} value={key}>{criteria[key]}</option>)}</select></Field>
-            <p className="hint">{guidance[activeCriterion]}</p>
-             <details className="review-reference-options">
-             <summary><BookOpen size={16}/><strong>Mẫu chuẩn đối chiếu</strong><small>{references.length?`${references.length} đang dùng`:suggestions.length?`${suggestions.length} phù hợp`:'Chưa chọn'}</small><ChevronDown size={15}/></summary>
-             <div className="stack reference-options-body">
-             <div className="source-head"><button className="text-button" onClick={openLibrary}>Mở Thư viện <ArrowRight size={13}/></button></div>
-            {savedReference
-              ? <div className="button-row"><button className="button compact selected" onClick={()=>setEvidence(savedReference)}><CheckCircle2 size={15}/> Xem mẫu đã lưu</button></div>
-              : <div className="button-row"><button className="button compact" onClick={()=>setModal('reference')}><Plus size={15}/> Lưu làm mẫu chuẩn</button></div>}
-            {!suggestions.length?<div className="note">{savedReference?'Chưa có mẫu khác phù hợp để đối chiếu với ảnh này.':'Chưa có mẫu đã duyệt phù hợp với loại art và tiêu chí này.'}</div>:<div className="reference-list">{suggestions.map(rule=><div className="reference-row" data-previewed={visibleRule?.id===rule.id||undefined} key={rule.id}>
-              <input type="checkbox" aria-label={'Dùng mẫu '+rule.title} checked={references.some(r=>r.id===rule.id)} onChange={e=>setRefIds(e.target.checked?[...references.map(r=>r.id),rule.id].slice(0,6):references.filter(r=>r.id!==rule.id).map(r=>r.id))}/>
-              <button className="reference-button" onClick={()=>{setEvidence(rule);setCompare(rule.afterId);}}><img src={imageUrl(rule.afterId)} alt=""/><span>{rule.title}<small>{visibleRule?.id===rule.id?'Đang xem · ':''}Quy tắc v{rule.revision}{rule.scope?' · '+rule.scope:''}</small></span><ChevronDown size={14}/></button>
-            </div>)}</div>}
-            {suggestions.length>0&&!references.length&&<p className="hint">Chưa chọn mẫu đối chiếu cho lượt review này.</p>}
-             </div></details>
+            <Field label="Tiêu chí"><select value={activeCriterion} onChange={e=>changeCriterion(e.target.value as Criterion)}>{applicable.map(key=><option key={key} value={key}>{reviewCriterion(reviewKind,key).label}</option>)}</select></Field>
+            <p className="hint">{reviewCriterion(reviewKind,activeCriterion).hint}</p>
             <div className="source-head"><strong><Sparkles size={15}/> {providerLabel(data.modelSettings?.provider || 'openai')}</strong><button className="text-button" onClick={openModel}>Đổi model</button></div>
             <p className="hint">{data.ai ? data.model : 'Nguồn model chưa kết nối. Bạn có thể review thủ công.'}</p>
           </div>
@@ -505,39 +570,58 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
               <button className="button" onClick={()=>setModal('finding')}><Plus size={16}/> Góp ý thủ công</button></div>
         </section>
         <section className="panel review-pane" hidden={pane!=='score'}>
-          <div className="panel-head"><h2><GitCompareArrows size={17}/> So sánh &amp; chấm điểm</h2></div>
+          <div className="panel-head"><h2><GitCompareArrows size={17}/> Chấm điểm</h2></div>
           <div className="panel-content stack review-pane-body">
-            {savedScore?.comparison&&<><p className="hint">{savedScore.references[0]?.title||'Mẫu đối chiếu đã bị xóa'}</p><ScoreResult score={savedScore.comparison}/></>}
-            {scoreControls(true,savedScore)}
+            {savedScore?.comparison&&<ScoreResult score={savedScore.comparison}/>}
+            {scoreControls(savedScore)}
           </div>
         </section>
         <section className="panel review-pane" hidden={pane!=='findings'}>
           <div className="panel-head"><h2>Góp ý <span className="total">{currentItems.length}</span></h2>
             {currentItems.some(({finding})=>needsAnnotation(finding))&&<button className="button compact" disabled={exporting}
-              onClick={()=>void exportFindings(currentItems.map(item=>item.finding).filter(needsAnnotation))}><Download size={14}/> Tải ảnh chú thích</button>}
+              onClick={()=>void exportFindings(ticket.length?ticket:currentItems.map(item=>item.finding).filter(needsAnnotation))}><Download size={14}/> {ticket.length?'Tải phiếu sửa':'Tải ảnh chú thích'}</button>}
           </div>
           <div className="panel-content stack review-pane-body" ref={findingsPane}>
             {!currentItems.length&&<p className="hint">Chưa có góp ý cho phiên bản này.</p>}
-            {!!items.length&&<div className="review-key">
-              <ul aria-label="Ý nghĩa màu góp ý">{findingCategories.filter(category=>category!=='unclassified').map(category=><li key={category} data-review-category={category}><i/>{findingCategoryLabels[category]}</li>)}</ul>
-              {!!markerNumbers.size&&<p className="hint">Bấm số trên ảnh hoặc tên vùng trong góp ý để đối chiếu.</p>}
-            </div>}
-            {currentItems.map(item=><FindingCard key={item.finding.id} item={item} number={markerNumbers.get(item.finding.id)} active={item.finding.id===latestFocus?.finding.id} select={()=>toggleFinding(item)}
+            {!items.length&&<button className="button" onClick={startReview}>Thiết lập review</button>}
+            {(showAll?ranked:ranked.slice(0,3)).map(item=><FindingCard key={item.finding.id} source={asset} {...ticketProps(item.finding)} item={item} number={markerNumbers.get(item.finding.id)} active={item.finding.id===latestFocus?.finding.id} select={()=>toggleFinding(item)}
               onDemo={()=>void openDemo(item)} demoBusy={demoRequest===item.finding.id} demoDisabled={!!pending}
               decision={()=>{chooseFinding(item);setModal('decision');}} resolve={()=>{chooseFinding(item);setModal('resolve');}} evidence={setEvidence}/>)}
+            {ranked.length>3&&<button className="button compact" aria-expanded={showAll} onClick={()=>{
+              if(showAll&&focusedIndex>=3&&focusedIndex<ranked.length)setFocus(ranked[0]);
+              setShowAll(!showAll);
+            }}>{showAll?'Thu gọn':'Xem thêm '+(ranked.length-3)+' góp ý'}</button>}
             {!!olderItems.length&&<h3 className="subheading">Góp ý từ bản trước</h3>}
-            {olderItems.map(item=><FindingCard key={item.finding.id} item={item} number={markerNumbers.get(item.finding.id)} active={item.finding.id===latestFocus?.finding.id} select={()=>toggleFinding(item)}
+            {olderItems.map(item=><FindingCard source={selectableById.get(item.review.assetId)} key={item.finding.id} item={item} number={markerNumbers.get(item.finding.id)} active={item.finding.id===latestFocus?.finding.id} select={()=>toggleFinding(item)}
               resolve={()=>{chooseFinding(item);setModal('resolve');}} evidence={setEvidence}/>)}
           </div>
           {focusedIndex>=0&&items.length>1&&<div className="review-pane-actions finding-navigation" role="group" aria-label="Chuyển góp ý">
             <button className="button compact" aria-label="Góp ý trước" disabled={!focusedIndex} onClick={()=>chooseFinding(items[focusedIndex-1])}><ArrowLeft size={15}/></button>
-            <span aria-live="polite">Góp ý {focusedIndex+1} / {items.length}</span>
+            <span aria-live="polite">{markerNumbers.has(items[focusedIndex].finding.id)?'Vùng số '+markerNumbers.get(items[focusedIndex].finding.id):'Toàn ảnh'}</span>
             <button className="button compact" aria-label="Góp ý tiếp theo" disabled={focusedIndex===items.length-1} onClick={()=>chooseFinding(items[focusedIndex+1])}><ArrowRight size={15}/></button>
           </div>}
         </section>
       </aside>
       </div>
     </div>}
+    {modal==='switch'&&<Modal title="Đổi artwork" onClose={()=>setModal(null)}>{filmstrip}</Modal>}
+    {modal==='ticket'&&<Modal title={savedTicket?'Phiếu sửa đã lưu':'Phiếu sửa'} onClose={()=>setModal(null)}>
+      <div className="stack ticket-details">
+        <h3>{asset.name} · {asset.version}</h3>
+        {ticket.map(f=><div className="ticket-line" key={f.id} data-review-category={findingCategory(f)}>
+          {f.region&&<RegionDetail src={asset} region={f.region}/>}
+          <div><strong>{f.region?'#'+markerNumbers.get(f.id)+' · '+f.region.label:criteria[f.criterion]}</strong>
+          <p>{f.action||f.observation}</p></div>
+          <button className="icon-btn" disabled={!!pending} aria-label={'Bỏ khỏi phiếu · '+(f.region?.label||criteria[f.criterion])} onClick={()=>{toggleTicket(f);if(ticket.length===1)setModal(null);}}><X size={16}/></button>
+        </div>)}
+        <p className="hint">{savedTicket?'Đã lưu trong Danh sách sửa.':'Chỉ các mục trên sẽ được lưu vào Danh sách sửa cho phiên bản này.'}</p>
+      </div>
+      <div className="dialog-actions">
+        <button className="button" disabled={exporting} onClick={()=>void exportFindings(ticket)}><Download size={15}/> Tải ảnh chú thích</button>
+        {savedTicket?<button className="button primary" onClick={()=>setModal(null)}>Đóng</button>:
+          <button className="button primary" disabled={!!pending} onClick={()=>void sendTicket()}>Lưu vào Danh sách sửa</button>}
+      </div>
+    </Modal>}
     {tab==='history'&&<div className="stack review-secondary"><section className="panel"><div className="panel-head"><h2><History size={18}/> Lịch sử phiên bản</h2></div>
       <div className="panel-content history-list">{versions.map(v=>{
         const saved=data.approvals.find(a=>a.assetId===v.id);
@@ -550,13 +634,16 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
       {!!scoreHistory.length&&<section className="panel">
         <div className="panel-head"><h2>Kết quả chấm điểm</h2></div>
         <div className="panel-content stack">{scoreHistory.map(({review:r,score})=><div className="stack" key={r.id}>
-          <p className="hint">{r.context?.version || versions.find(v=>v.id===r.assetId)?.version} · {r.region?.label || 'Toàn ảnh'} · {criteria[r.criterion]} · {dateLabel(r.created)}</p>
-          <p className="hint">{r.references[0]?`${r.references[0].title} · v${r.references[0].revision}`:'Mẫu đối chiếu đã bị xóa'}{r.model&&' · '+r.model}</p>
+          <p className="hint">{r.context?.version || versions.find(v=>v.id===r.assetId)?.version} · {r.region?.label || 'Toàn ảnh'} · {reviewCriterion(effectiveReviewKind(r.context?.kind||asset.kind,r.region?.kind),r.criterion).label} · {dateLabel(r.created)}</p>
+          {r.model&&<p className="hint">{r.model}</p>}
           <ScoreResult score={score}/>
         </div>)}</div>
       </section>}
     </div>}
-    {tab==='context'&&<section className="panel review-secondary"><div className="panel-head"><h2><Link2 size={18}/> Bối cảnh sử dụng</h2><div className="button-row"><button className="button compact" onClick={()=>setModal('meta')}><Settings2 size={16}/> Sửa thông tin</button><button className="icon-btn trash-card-button" aria-label="Đưa artwork vào Thùng rác" title="Đưa vào Thùng rác" onClick={trashArtwork}><Trash2 size={16}/></button></div></div>
+    {tab==='context'&&<section className="panel review-secondary"><div className="panel-head"><h2><Link2 size={18}/> Bối cảnh sử dụng</h2><div className="button-row">{savedReference
+      ? <button className="button compact" onClick={()=>setEvidence(savedReference)}>Xem quy tắc đã duyệt</button>
+      : <button className="button compact" onClick={()=>setModal('reference')}>Lưu làm mẫu chuẩn</button>}
+      <button className="button compact" onClick={()=>setModal('meta')}><Settings2 size={16}/> Sửa thông tin</button><button className="icon-btn trash-card-button" aria-label="Đưa artwork vào Thùng rác" title="Đưa vào Thùng rác" onClick={trashArtwork}><Trash2 size={16}/></button></div></div>
       <div className="panel-content">
         <dl className="metadata">{Object.entries({'Loại asset':asset.kind,'Màn hình':asset.screen,'Mục tiêu người chơi':asset.goal,'Phiên bản game':asset.game,'Phiên bản style':asset.style,'Mục đích':asset.usage,'Ngoại lệ':asset.exception,'Kích thước game':asset.displayWidth?`${asset.displayWidth} × ${asset.displayHeight||'auto'} px`:'','Ghi chú':asset.notes}).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value||'—'}</dd></div>)}</dl>
         <div className="source-head meta-head"><strong>Ảnh liên quan</strong><button className="button compact" onClick={()=>setModal('link')}><Plus size={16}/> Gắn ảnh</button></div>
@@ -581,11 +668,10 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
     {modal==='finding'&&<Modal title="Thêm góp ý thủ công" onClose={()=>setModal(null)} wide><form onSubmit={async e=>{
       const v=readForm(e);const result=await run<Review>('review',{...target,finding:{...v,sourceIds:new FormData(e.currentTarget).getAll('sources')}},'Đã lưu góp ý.');
       if(result){setModal(null);chooseFinding({review:result,finding:result.findings[0]});}
-    }}><p className="hint">{region?.label || 'Toàn ảnh'} · {criteria[activeCriterion]}</p>
+    }}><p className="hint">{region?.label || 'Toàn ảnh'} · {reviewCriterion(reviewKind,activeCriterion).label}</p>
       <div className="form-grid"><Field label="Kết quả"><select name="outcome" defaultValue="Cần xem lại">{outcomes.map(s=><option key={s}>{s}</option>)}</select></Field>
         <Field label="Ưu tiên"><select name="priority" defaultValue="Vừa">{priorities.map(s=><option key={s}>{s}</option>)}</select></Field>
         <FindingFields/>
-        {references.length>0&&<div className="field wide"><span>Căn cứ đã dùng</span><div className="checkbox-list">{references.map(r=><label className="check-row" key={r.id}><input type="checkbox" name="sources" value={r.id}/>{r.title} · v{r.revision}</label>)}</div></div>}
       </div><div className="dialog-actions"><button className="button primary" disabled={!!pending}>Lưu góp ý</button></div></form></Modal>}
     {modal==='decision'&&latestFocus&&<Modal title="Xác nhận hoặc bác góp ý" onClose={()=>setModal(null)} wide><form onSubmit={async e=>{
       const submitter=(e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement|null;
@@ -604,22 +690,28 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
     }}><p className="hint">{asset.version} · {latestFocus.finding.region?.label || criteria[latestFocus.finding.criterion]}</p><Field label="Kết quả kiểm tra đạt"><textarea name="resolution" rows={3} required defaultValue={latestFocus.finding.resolvedOn===asset.id?latestFocus.finding.resolution:''} placeholder="Ghi điều đã được sửa và cách bạn kiểm tra lại."/></Field>
       <div className="dialog-actions"><button className="button primary" disabled={!!pending}>Lưu kết quả</button></div></form></Modal>}
     {modal==='result'&&displayedResult&&<Modal title="Kết quả AI" className="review-result-dialog" onClose={()=>setModal(null)}>
-      <p className="hint result-scope">{asset.name} · {displayedResult.region?.label||'Toàn ảnh'} · {criteria[displayedResult.criterion]}</p>
-      <div className="review-result-grid" data-scored={!!popupScore?.comparison}>
-        {popupScore?.comparison&&resultScorePanel}
-        <section className="stack" key="findings">
+      <p className="hint result-scope">{asset.name} · {displayedResult.region?.label||'Toàn ảnh'} · {reviewCriterion(effectiveReviewKind(asset.kind,displayedResult.region?.kind),displayedResult.criterion).label}</p>
+      <div className="review-result-grid">
+        <section className="review-result-artwork" aria-label="Artwork có đánh dấu góp ý">
+          <ArtView asset={asset} zoom={1} fit markers={resultMarkers} focusedFinding={resultFinding?.id}
+            onFinding={({finding})=>{
+              if(resultFinding?.id===finding.id)focusResultCard(finding.id);
+              else{
+                focusResultFinding.current=true;
+                setResultFindingId(finding.id);
+              }
+            }}/>
+        </section>
+        <section className="stack">
           <h3>Góp ý {popupReview&&<span className="total">{popupReview.findings.length}</span>}</h3>
           {popupReview?<>
             {!popupReview.findings.length&&<p className="hint">AI không ghi nhận góp ý cho lượt này.</p>}
             {popupReview.findings.map(finding=>{
               const item={review:popupReview,finding};
-              return <FindingCard key={finding.id} item={item} number={markerNumbers.get(finding.id)}
-                active={latestFocus?.finding.id===finding.id} inResult
+              return <FindingCard key={finding.id} source={asset} {...ticketProps(finding)} item={item} number={markerNumbers.get(finding.id)}
+                active={resultFinding?.id===finding.id} inResult
                 onDemo={()=>void openDemo(item)} demoBusy={demoRequest===finding.id} demoDisabled={!!pending}
-                select={()=>{
-                  focusAfterNavigation.current='image';
-                  showFindingOnImage(item);setMode('select');setZoom(1);setPhone(false);setModal(null);
-                }}
+                select={()=>setResultFindingId(finding.id)}
                 decision={()=>{chooseFinding(item);setModal('decision');}}
                 resolve={()=>{chooseFinding(item);setModal('resolve');}}
                 evidence={rule=>{setModal(null);setEvidence(rule);}}/>;
@@ -630,21 +722,21 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
               <Sparkles size={15}/>{pending==='aiReview'?'AI đang review…':'Review bằng AI'}
             </button></div>}
           </>}
+          {popupScore?.comparison&&<section className="stack"><h3>Chấm điểm</h3><ScoreResult score={popupScore.comparison}/></section>}
         </section>
-        {!popupScore?.comparison&&resultScorePanel}
       </div>
       <div className="dialog-actions review-result-actions">
         {popupReview?.findings.some(needsAnnotation)&&<button className="button" disabled={exporting}
           onClick={()=>void exportFindings(popupReview.findings.filter(needsAnnotation))}><Download size={15}/> Tải ảnh chú thích</button>}
         <button className="button" onClick={()=>{setTab('review');setModal(null);}}>Về bàn review</button>
-        {finalized?<Badge value="Đã chốt"/>:<button className="button primary" disabled={!!pending} onClick={()=>setModal('finalize')}><CheckCircle2 size={17}/> Chốt bản art</button>}
+        {decisionAction}
       </div>
     </Modal>}
     {modal==='finalize'&&<FinalizeDialog asset={asset} before={before} previous={versions.filter(v=>orderVersions(v,asset)>0)} items={items} preferredCriterion={activeCriterion} close={()=>setModal(null)} pending={!!pending}
       save={async values=>{if(await run('finalize',{id:asset.id,...values},values.lessons.length?'Đã chốt bản art và lưu mẫu đã chọn.':'Đã chốt bản art.'))setModal(null);}}/>}
     {modal==='meta'&&<Modal title="Sửa thông tin artwork" onClose={()=>setModal(null)} wide><form onSubmit={async e=>{
       const v:Record<string,unknown>=readForm(e);for(const field of ['order','displayWidth','displayHeight'])v[field]=Number(v[field]);
-      if(await run('asset',{id:asset.id,...v},'Đã lưu thông tin artwork.')){setModal(null);setRefIds(null);}
+      if(await run('asset',{id:asset.id,...v},'Đã lưu thông tin artwork.'))setModal(null);
     }}><div className="form-grid">
       {([['name','Tên artwork'],['screen','Màn hình sử dụng'],['game','Phiên bản game'],['style','Phiên bản style'],['goal','Mục tiêu người chơi'],['usage','Mục đích sử dụng'],['version','Tên bản art'],['order','Thứ tự bản art','number'],['date','Ngày tạo','date'],['displayWidth','Rộng trong game (px)','number'],['displayHeight','Cao trong game (px)','number']] as const).map(([key,label,type])=>
         <Field key={key} label={label}>{key==='usage'?<><input name={key} list="usage-presets" defaultValue={asset[key]}/><datalist id="usage-presets"><option value="Portrait"/><option value="Icon"/><option value="Minh họa toàn màn"/></datalist></>:<input name={key} type={type || 'text'} defaultValue={asset[key]}/>}</Field>)}
@@ -662,7 +754,7 @@ export function ReviewPanel({asset,data,call,toast,openAsset,openLibrary,uploadV
   </>;
 }
 
-function ScoreResult({score,compact=false}:{score:ComparisonScore;compact?:boolean}) {
+function ScoreResult({score}:{score:ComparisonScore}) {
   const {total,threshold,points,summary,guide,evidence,scope}=score;
   const status=total===null?'Chưa đủ căn cứ':total>=threshold?'Đạt':'Chưa đạt';
   const tone=total===null?'unclassified':total>=threshold?'keep':'fix';
@@ -676,9 +768,8 @@ function ScoreResult({score,compact=false}:{score:ComparisonScore;compact?:boole
   </>;
   return <div className="comparison-result" data-review-category={tone} aria-live="polite">
     <div className="source-head"><strong>{total===null?status:`${total}/100 · ${status}`}</strong><span>Ngưỡng {threshold}/100</span></div>
-    {!compact&&details}
     <p>{summary}</p>
-    {compact&&(points||guide||scope==='standalone-icon')&&<details className="score-breakdown">
+    {(points||guide||scope==='standalone-icon')&&<details className="score-breakdown">
       <summary>Chi tiết điểm</summary>
       <div>{details}</div>
     </details>}
@@ -698,40 +789,36 @@ function FindingFields({finding}:{finding?:Finding}) {
     <Field label="Cách kiểm tra lại" wide><input name="verify" defaultValue={finding?.verify}/></Field>
   </>;
 }
-function FindingCard({item,number,active,inResult=false,select,decision,resolve,evidence,onDemo,demoBusy,demoDisabled}: {
+function FindingCard({item,number,source,checked,onTicket,active,inResult=false,select,decision,resolve,evidence,onDemo,demoBusy,demoDisabled}: {
+  source?:Asset;checked?:boolean;onTicket?:()=>void;
   item:FindingItem;number?:number;active:boolean;inResult?:boolean;select:()=>void;decision?:()=>void;resolve?:()=>void;evidence:(rule:Rule)=>void;
   onDemo?:()=>void;demoBusy?:boolean;demoDisabled?:boolean;
 }) {
   const {finding:f,review}=item;
-  const [popupExpanded,setPopupExpanded]=useState(true);
-  const expanded=inResult?popupExpanded:active;
+  const expanded=active;
   const detailsId=useId();
   const refs=review.references.filter(r=>f.sourceIds.includes(r.id));
   const category=findingCategory(f);
   const isSuggestion=category==='suggestion';
-  const explanation=f.impact||f.hypothesis||f.observation;
-  const explanationLabel=f.impact?'Vì sao nên chỉnh':f.hypothesis?'Điểm cần kiểm tra':'Điểm thấy trên ảnh';
+  const mainPoint=isSuggestion?(f.impact||f.hypothesis||f.observation):f.observation;
+  const mainLabel=isSuggestion&&f.impact?'Vì sao nên chỉnh':'Ý chính';
+  const actionLabel=category==='keep'?'Điểm nên giữ':category==='unclassified'?'Việc cần kiểm tra':'Cách chỉnh';
   const label=f.state==='Đã bác'?'Đã bác góp ý':findingCategoryLabels[category];
-  const showRegion=inResult&&f.region&&<button className="button compact" onClick={select}><Focus size={14}/> Xem vùng trên ảnh</button>;
   const demoButton=f.action&&f.state!=='Đã bác'&&onDemo&&
     <button type="button" className="button compact ai-action" aria-busy={!!demoBusy} disabled={demoDisabled} onClick={onDemo}><Sparkles size={14}/>{demoBusy?'Đang dựng demo…':'Xem demo'}</button>;
-  const showObservation=!isSuggestion||f.observation!==explanation;
-  const showHypothesis=!!f.hypothesis&&(!isSuggestion||f.hypothesis!==explanation);
+  const showObservation=f.observation!==mainPoint;
+  const showHypothesis=!!f.hypothesis&&f.hypothesis!==mainPoint;
+  const showImpact=!!f.impact&&f.impact!==mainPoint;
   const context=<>
       <div className="finding-meta"><Badge value={f.outcome}/><Badge value={f.priority}/></div>
-      {showObservation&&<dl className="finding-section finding-observation"><div><dt>Quan sát trên ảnh</dt><dd>{f.observation}</dd></div></dl>}
       <small className="finding-origin">{review.origin==='AI'?[review.provider?providerLabel(review.provider):'AI',review.model].filter(Boolean).join(' · '):'Thủ công'} · {f.state} · {dateLabel(review.created)}</small>
-      {!isSuggestion&&showRegion&&<div className="button-row">{showRegion}</div>}
-      <p className="hint">Tiêu chí · {criteria[f.criterion]}</p>
-      {(showHypothesis||(!isSuggestion&&f.impact))&&<dl className="finding-section">
+      <p className="hint">Tiêu chí · {reviewCriterion(effectiveReviewKind(review.context?.kind||'Chưa phân loại',review.region?.kind),f.criterion).label}</p>
+      {(showObservation||showHypothesis||showImpact||f.verify)&&<dl className="finding-section">
+        {showObservation&&<div><dt>Quan sát trên ảnh</dt><dd>{f.observation}</dd></div>}
         {showHypothesis&&<div><dt>Giả thuyết UX</dt><dd>{f.hypothesis}</dd></div>}
-        {!isSuggestion&&f.impact&&<div><dt>Tác động dự kiến</dt><dd>{f.impact}</dd></div>}
-      </dl>}
-      {((!isSuggestion&&f.action)||f.verify)&&<dl className={'finding-section'+(isSuggestion?'':' finding-action')}>
-        {!isSuggestion&&f.action&&<div><dt>{category==='keep'?'Điểm nên giữ':'Cách xử lý'}</dt><dd>{f.action}</dd></div>}
+        {showImpact&&<div><dt>Tác động dự kiến</dt><dd>{f.impact}</dd></div>}
         {f.verify&&<div><dt>Cách kiểm tra lại</dt><dd>{f.verify}</dd></div>}
       </dl>}
-      {!isSuggestion&&demoButton&&<div className="button-row">{demoButton}</div>}
       {(f.reason||f.resolution)&&<dl className="finding-section">
         {f.reason&&<div><dt>Lý do quyết định</dt><dd>{f.reason}</dd></div>}
         {f.resolution&&<div><dt>Kết quả duyệt lại</dt><dd>{f.resolution}</dd></div>}
@@ -745,27 +832,28 @@ function FindingCard({item,number,active,inResult=false,select,decision,resolve,
         {review.context.colors.map(c=><p key={c.id}>{c.role} · {c.hex} trên ảnh gốc</p>)}
       </details>}
   </>;
-  return <article id={inResult?undefined:findingElementId(f.id)} className={'finding '+(active?'finding-active':'')} data-review-category={category}>
-    <span className="finding-category">{label}</span>
-    <button className="finding-target" aria-expanded={expanded} aria-controls={expanded?detailsId:undefined} title={expanded?'Thu gọn chi tiết':'Mở chi tiết'}
-      onClick={inResult?()=>setPopupExpanded(!popupExpanded):select}>
+  return <article id={(inResult?'result-':'')+findingElementId(f.id)} className={'finding '+(active?'finding-active':'')} data-review-category={category}>
+    <div className="finding-header"><span className="finding-category">{label}</span>
+      {onTicket&&<label className="ticket-check"><input type="checkbox" checked={checked} onChange={onTicket} aria-label={'Đưa vào phiếu sửa · '+(f.region?.label||criteria[f.criterion])}/>{checked?'Trong phiếu':'Thêm vào phiếu'}</label>}
+    </div>
+    <button className="finding-target" aria-expanded={expanded} aria-controls={expanded?detailsId:undefined} title={expanded?(inResult?'Góp ý đang xem':'Thu gọn chi tiết'):'Mở chi tiết'}
+      onClick={select}>
       {number!==undefined&&<span className="review-number" aria-label={`Góp ý ${number}`}>{number}</span>}
       <span className="finding-title">{f.region?.label || 'Toàn ảnh'}</span>
       <ChevronRight size={15} className="finding-chevron" aria-hidden="true"/>
     </button>
     {expanded&&<div className="finding-details" id={detailsId}>
-      {isSuggestion?<>
-        {f.outcome==='Thiếu ngữ cảnh'&&<div className="finding-meta"><Badge value={f.outcome}/></div>}
-        <dl className="finding-section finding-suggestion-summary">
-          <div><dt>{explanationLabel}</dt><dd>{explanation}</dd></div>
-          <div><dt>Cách chỉnh</dt><dd>{f.action||'Chưa ghi cách chỉnh.'}</dd></div>
-        </dl>
-        {(showRegion||demoButton)&&<div className="button-row">{showRegion}{demoButton}</div>}
-        <details className="finding-evidence">
-          <summary><ChevronRight size={15} aria-hidden="true"/> {f.verify?'Căn cứ và cách kiểm tra':'Căn cứ góp ý'}</summary>
-          <div className="finding-evidence-body">{context}</div>
-        </details>
-      </>:context}
+      {source&&f.region&&<RegionDetail src={source} region={f.region}/>}
+      {f.outcome==='Thiếu ngữ cảnh'&&<div className="finding-meta"><Badge value={f.outcome}/></div>}
+      <ul className="finding-summary">
+        <li><strong>{mainLabel}</strong> {mainPoint}</li>
+        {f.action&&f.action!==mainPoint&&<li><strong>{actionLabel}</strong> {f.action}</li>}
+      </ul>
+      {demoButton&&<div className="button-row">{demoButton}</div>}
+      <details className="finding-evidence">
+        <summary><ChevronRight size={15} aria-hidden="true"/> {f.verify?'Căn cứ và cách kiểm tra':'Căn cứ góp ý'}</summary>
+        <div className="finding-evidence-body">{context}</div>
+      </details>
       <div className="button-row">{decision&&<button className="button compact" onClick={decision}>Xác nhận / chỉnh sửa</button>}{resolve&&f.state==='Đã xác nhận'&&f.outcome==='Cần xem lại'&&<button className="button compact" onClick={resolve}><Check size={14}/> Ghi duyệt lại</button>}</div>
     </div>}
   </article>;
