@@ -1,0 +1,1627 @@
+[
+ {
+  "id": "vo-so-phan-biet-trang-tri-va-vat-pham",
+  "title": "Cùng một vật hai vai trò · Dáng trang trí khác dáng vật phẩm",
+  "lesson": "Cùng một vật có thể có hai vai trò, mỗi vai trò dùng một dáng:\n- Trang trí (banner, nền UI): dáng chính diện, gọn, gợi chủ đề.\n- Vật phẩm thu thập hoặc đổi thưởng: hơi nghiêng, thấy độ dày để người chơi cảm giác là vật nhặt được.\n- Cả hai cùng bo tròn kiểu cartoon, viền cùng tông và đậm hơn màu vật một chút.\nVí dụ gốc: vỏ sò dáng quạt chính diện cho banner đại dương; vỏ sò hơi nghiêng cho vật phẩm cạnh số lượng sở hữu.",
+  "scope": "Vật xuất hiện vừa làm trang trí UI vừa làm vật phẩm thu thập hoặc đổi thưởng. Ví dụ gốc: vỏ sò trong UI đại dương và sự kiện thu thập.",
+  "kinds": [
+   "Vật thể",
+   "Icon",
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "shape",
+   "render",
+   "icon",
+   "layout",
+   "economy",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "chuong-giang-sinh-dang-tong-the",
+  "title": "Vật đối xứng quay · Giữ khối cân khi đổi góc nhìn",
+  "lesson": "Với vật đối xứng quay (chuông, bình, cúp, ly, lọ):\n- Hai bên sườn cân nhau theo trục của thân.\n- Mặt tròn nhìn nghiêng là một elip liền mạch theo đúng phối cảnh.\n- Bộ phận treo hoặc gắn thêm (quả lắc, quai, nắp) nằm đúng trục đó.\n- Thân bị kéo lệch thì giảm góc nghiêng trước, rồi mới sửa chi tiết.\n- Thu nhỏ vẫn nhận ra vật.\nVí dụ gốc: chuông Giáng sinh, bản đầu dáng méo vì miệng chuông và quả lắc lệch trục.",
+  "scope": "Item hoặc icon vật đối xứng quay (chuông, bình, cúp, ly, lọ) khi dựng ở góc nghiêng. Ví dụ gốc: icon chuông Giáng sinh.",
+  "kinds": [
+   "Vật thể",
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "icon"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "kim-cuong-icon-tien-te",
+  "title": "Vật có nhiều mặt cắt · Nghiêng nhẹ, sáng tối từng mặt, phản quang",
+  "lesson": "Với vật có nhiều mặt cắt (kim cương, đá quý, tinh thể):\n- Giữ dáng cắt đặc trưng, nghiêng nhẹ để lộ mặt trên và mặt bên.\n- Mỗi mặt cắt một mức sáng tối; thêm phản quang lấp lánh để thể hiện chất liệu.\n- Màu theo bộ icon của game, không bê màu từ ví dụ tham khảo.\n- Icon rời: kiểm dáng và mặt cắt lớn khi thu nhỏ. Icon có UI đi kèm: kiểm độ rõ cạnh số lượng hoặc giá.\nVí dụ gốc: kim cương I_Ca màu tím, viền tím đậm (màu xanh chỉ là ví dụ trước).",
+  "scope": "Icon đá quý, tinh thể, tiền tệ dạng mặt cắt. Ví dụ gốc: icon kim cương làm tiền tệ.",
+  "kinds": [
+   "Vật thể",
+   "Icon",
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "render",
+   "icon",
+   "economy",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "dinh-huong-art-casual-mobile",
+  "title": "Định hướng art · Game casual mobile",
+  "lesson": "Ưu tiên hình ảnh rõ ràng, sạch và dễ nhìn ở kích thước hiển thị thực tế trên điện thoại. Cartoon là lựa chọn đầu tiên, có thể dùng 2D hoặc 3D tùy asset và ngữ cảnh. Nền tảng chung là dáng rõ, bo tròn dễ thương và khối đơn giản. Cách đi nét, lên màu, đổ bóng và render có thể khác theo game hoặc họa sĩ. Khi dùng ảnh tham khảo, xác định nguyên tắc chung được minh họa và cách thể hiện riêng của từng mẫu. Giữ độ dễ đọc trên điện thoại khi chọn cách thể hiện.",
+  "scope": "Định hướng chung của team cho các game casual trên điện thoại",
+  "kinds": [
+   "Nhân vật",
+   "Vật thể",
+   "Icon",
+   "Background",
+   "Art Effect",
+   "Font / Text",
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp",
+   "Chưa phân loại"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "detail",
+   "render",
+   "icon",
+   "layout",
+   "economy",
+   "interaction",
+   "event",
+   "contrast",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": true,
+  "active": true
+ },
+ {
+  "id": "popup-mo-khoa-lop-phu-nen",
+  "title": "Popup mở khóa · Lớp phủ cần làm lùi UI phía sau",
+  "lesson": "Khi popup xuất hiện, kiểm tra lớp phủ tại các nút và dòng chữ của màn bên dưới. Trong mẫu mở khóa Tượng Thần Biển Lv.3, nút Cầu Nguyện, dấu X và các dòng chỉ số vẫn đủ rõ để hút mắt khỏi popup. Giảm độ nổi của các thành phần nền này để vật vừa mở, thông tin và nút của popup giữ được sự chú ý. Đánh giá độ tách lớp ở kích thước điện thoại; cần thử trong game để xác nhận thao tác chạm có bị chặn ở màn dưới hay không.",
+  "scope": "Popup mở khóa, thông báo thành công hoặc nhận thưởng trên UI game casual mobile",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp"
+  ],
+  "criteria": [
+   "layout",
+   "interaction",
+   "contrast"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "art-studio-chuyen-dong-phan-hoi-va-doc",
+  "title": "Art Studio · Chuyển động phục vụ thao tác",
+  "lesson": "Dùng chuyển động có điểm nhấn để các thao tác trong Art Studio thú vị hơn, với nhịp vừa phải để người dùng dễ chịu khi dùng lâu. Hạn chế chuyển động ở nội dung nhiều chữ để giữ ổn định khi đọc.",
+  "scope": "Giao diện web Art Studio, gồm cả các màn nhiều nội dung đọc.",
+  "kinds": [
+   "UI thuần"
+  ],
+  "criteria": [
+   "interaction"
+  ],
+  "screen": "Art Studio",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "art-studio-goc-bo-danh-sach-xo",
+  "title": "Art Studio · Góc bo của danh sách xổ xuống",
+  "lesson": "Khi ô chọn có góc bo, bảng xổ xuống cần cùng ngôn ngữ hình khối, theo mẫu Mẫu chuẩn đối chiếu. Giữ góc bo 18 px nhất quán để phần nội dung mở rộng liền mạch với ô chọn.",
+  "scope": "Ô chọn và bảng xổ xuống trong giao diện web Art Studio.",
+  "kinds": [
+   "UI thuần"
+  ],
+  "criteria": [
+   "interaction"
+  ],
+  "screen": "Art Studio",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "art-studio-popup-bo-deu-bon-goc",
+  "title": "Art Studio · Bo đều bốn góc popup",
+  "lesson": "Popup dài cần bo đều 18 px ở cả bốn góc. Bố trí thanh cuộn vào trong phần nội dung để phần bên phải giữ được đường bo giống bên trái.",
+  "scope": "Popup có nội dung cuộn trong giao diện web Art Studio.",
+  "kinds": [
+   "UI thuần"
+  ],
+  "criteria": [
+   "interaction"
+  ],
+  "screen": "Art Studio",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "art-studio-so-gop-y-de-bam",
+  "title": "Art Studio · Số góp ý dễ bấm và dễ nhận ra",
+  "lesson": "Trong bàn review, số đánh dấu trên ảnh cần đủ lớn để người dùng dễ bấm. Hiển thị hướng dẫn ngay cạnh ảnh để người mới biết bấm hoặc chạm vào số sẽ mở góp ý tương ứng.",
+  "scope": "Điều khiển trên ảnh đối chiếu của Art Studio, áp dụng cho web và mobile.",
+  "kinds": [
+   "Nhân vật",
+   "Vật thể",
+   "Icon",
+   "Background",
+   "Art Effect",
+   "Font / Text",
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp",
+   "Chưa phân loại"
+  ],
+  "criteria": [
+   "layout"
+  ],
+  "screen": "Bàn review · Đối chiếu artwork",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "art-studio-the-duyet-art-gon",
+  "title": "Art Studio · Thẻ duyệt artwork gọn và dễ quét",
+  "lesson": "Trong Kho artwork, Đã duyệt và Thư viện chuẩn art, tránh thẻ xem trước quá lớn chiếm nhiều diện tích. Ưu tiên cách hiển thị gọn, trực quan, để dễ theo dõi nhiều artwork hoặc mẫu chuẩn trong cùng một màn.",
+  "scope": "Bố cục danh sách Kho artwork, Đã duyệt và Thư viện chuẩn art trên web và mobile.",
+  "kinds": [
+   "Nhân vật",
+   "Vật thể",
+   "Icon",
+   "Background",
+   "Art Effect",
+   "Font / Text",
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp",
+   "Chưa phân loại"
+  ],
+  "criteria": [
+   "layout"
+  ],
+  "screen": "Art Studio · Kho artwork, Đã duyệt và Thư viện chuẩn art",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "art-studio-de-xuat-ly-do-va-cach-chinh",
+  "title": "Art Studio · Góp ý ngắn theo từng hạng mục",
+  "lesson": "Mỗi hạng mục review nêu ý chính theo tiêu chí đang xét, trình bày bằng gạch đầu dòng ngắn. Khi cần thay đổi, ghi rõ phần tử và cách chỉnh. Ưu tiên góp ý có tác động lớn để team dễ đọc và biết việc cần làm tiếp. Cho mở căn cứ và cách kiểm tra khi cần.",
+  "scope": "Cách viết và hiển thị góp ý và điểm số trong Art Studio.",
+  "kinds": [
+   "Nhân vật",
+   "Vật thể",
+   "Icon",
+   "Background",
+   "Art Effect",
+   "Font / Text",
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp",
+   "Chưa phân loại"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "detail",
+   "render",
+   "icon",
+   "layout",
+   "economy",
+   "interaction",
+   "event",
+   "contrast",
+   "color"
+  ],
+  "screen": "Art Studio",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "art-studio-chu-thich-tieu-de-form",
+  "title": "Art Studio · Giải thích tên ô khi điền quy tắc",
+  "lesson": "Trong form Thêm mẫu / quy tắc art, người xem cần tìm được lời giải thích ngay khi chưa hiểu tên ô. Nêu mục đích của ô, khi nào cần điền và ví dụ ngắn nếu có.",
+  "scope": "Chú thích cho tên ô trong form tạo và chỉnh quy tắc của Art Studio trên web và mobile.",
+  "kinds": [
+   "Nhân vật",
+   "Vật thể",
+   "Icon",
+   "Background",
+   "Art Effect",
+   "Font / Text",
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp",
+   "Chưa phân loại"
+  ],
+  "criteria": [
+   "layout"
+  ],
+  "screen": "Art Studio · Thêm mẫu / quy tắc art",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "art-studio-vi-tri-nut-quay-lai-review",
+  "title": "Art Studio · Đường quay lại gần khu vực review",
+  "lesson": "Trong bàn review, đặt nút quay về danh sách ở góc dưới bên trái, gần vùng thao tác. Chỉ hiển thị biểu tượng mũi tên, không kèm chữ tên danh sách. Dùng màu nhấn đủ tương phản để nút dễ nhận ra trong cả chế độ sáng và tối.",
+  "scope": "Điều hướng từ bàn review về nơi đã mở artwork trên web và mobile.",
+  "kinds": [
+   "Nhân vật",
+   "Vật thể",
+   "Icon",
+   "Background",
+   "Art Effect",
+   "Font / Text",
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp",
+   "Chưa phân loại"
+  ],
+  "criteria": [
+   "layout"
+  ],
+  "screen": "Art Studio · Bàn review",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "art-studio-pham-vi-review-theo-loai-art",
+  "title": "Art Studio · Phạm vi review theo loại art",
+  "lesson": "Review Nhân vật, Icon và Art Effect như artwork độc lập. Nếu chọn một vùng thuộc các loại này trên ảnh ghép, chỉ đánh giá phần artwork của vùng đã chọn. Với Icon, dùng Review Game Icon để xét dáng, viền, sáng tối, màu, khối và dấu hiệu nhận diện khi thu nhỏ. Review UI, Background và Font / Text trong ngữ cảnh sử dụng, gồm vị trí đặt, nền, sự tương tác với chữ và mức độ dễ đọc của các thành phần khi ghép. Phần đánh giá icon khi đặt vào màn game thuộc lượt UI hoặc Background.",
+  "scope": "Review bằng AI và chấm điểm trong Art Studio, theo loại của vùng đã chọn hoặc artwork.",
+  "kinds": [
+   "Nhân vật",
+   "Icon",
+   "Background",
+   "Art Effect",
+   "Font / Text",
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "detail",
+   "render",
+   "icon",
+   "layout",
+   "economy",
+   "interaction",
+   "event",
+   "contrast",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": true,
+  "active": true
+ },
+ {
+  "id": "art-studio-anh-va-gop-y-cung-khung",
+  "title": "Art Studio · Xem ảnh và góp ý trong cùng một khung",
+  "lesson": "Hiện ảnh đang review cạnh góp ý. Dùng cùng số trên ảnh và phần chữ tương ứng, để mỗi thao tác chọn làm nổi đúng vùng đang nói tới. Dùng mẫu đã duyệt làm căn cứ tự động cùng với các skill phù hợp để đánh giá điểm cốt lõi trên artwork đang review. Quản lý mẫu ở Đã duyệt và Thư viện chuẩn art; người review đi thẳng vào ảnh và góp ý. Tách các số góp ý gần nhau để từng số dễ bấm, kể cả khi nhiều vùng ảnh chồng lên nhau. Bàn review có danh sách artwork bên trái, ảnh ở giữa, góp ý và chi tiết vùng đang chọn bên phải. Đặt thao tác quyết định phía dưới để người duyệt chọn nội dung vào phiếu sửa hoặc chốt bản art.",
+  "scope": "Cách bố trí và dùng mẫu chuẩn trong luồng review của Art Studio.",
+  "kinds": [
+   "Nhân vật",
+   "Vật thể",
+   "Icon",
+   "Background",
+   "Art Effect",
+   "Font / Text",
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp",
+   "Chưa phân loại"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "detail",
+   "render",
+   "icon",
+   "layout",
+   "economy",
+   "interaction",
+   "event",
+   "contrast",
+   "color"
+  ],
+  "screen": "Art Studio",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-icon-dang-khoi-vien",
+  "title": "Icon I_Ca · Dáng lớn, khối rõ và viền cùng tông",
+  "lesson": "Thiết kế đơn giản, cách điệu và phóng lớn hình dáng đặc trưng để nhìn gần hay thu nhỏ đều nhận ra vật thể và chủ đề. Màu tươi sáng, trong trẻo, dễ thương. Chọn tông màu theo tính chất vật thể. Chuyển màu mềm mại nhưng vẫn phân sáng tối rõ để thấy khối. Bao quanh hình bằng viền cùng tông đậm hơn 50% so với màu vật thể, ví dụ kim cương tím dùng viền tím đậm. Tránh viền đen trên hình icon. Chỉ dùng viền đen cho chữ hoặc số thể hiện mệnh giá tiền.\nRiêng icon buff sức mạnh trong I_Ca, tránh cách phân mảng của bốn bản Đóng Băng, Rã Đông, Tượng Thần Mã và Tượng Tiên Tộc đã gửi ngày 15/12/2026. Ranh giới sáng tối thiếu rõ ràng khiến các mảng màu và hình khối lẫn vào nhau. Giữ chuyển màu mềm bên trong từng khối, đồng thời tách rõ các mảng sáng tối để khi thu nhỏ vẫn thấy dáng chính và các phần đặc trưng. Nhận xét chỉ áp dụng cho cách thể hiện ở bốn bản này, không loại bỏ chủ đề buff hay các mẫu tượng khác.\nVí dụ tốt cho icon buff sức mạnh I_Ca · Hồng Tâm. Dáng hồng tâm gợi đúng hiệu ứng tăng độ chính xác khi bắn cá. Nền xanh đậm đủ tối giúp biểu tượng vàng sáng và các vòng tròn tách rõ khỏi nền. Khi review icon buff, kiểm tra cả ý nghĩa của hình chính và độ tương phản sáng tối giữa hình với nền trong ô. Cặp màu vàng và xanh đậm là cách thể hiện riêng của ví dụ này.\nBộ năm tượng vàng · Ví dụ tốt cho icon buff dạng tượng. Tạo hình dễ thương, đúng chủ đề. Sáng tối rõ giúp tách các khối bên trong tượng. Nền tối làm nổi dáng từng nhân vật để nhận ra nhanh khi thu nhỏ, dù cả bộ cùng màu vàng. Phân biệt với các bản cũ ở trên.",
+  "scope": "Tất cả icon trong dự án I_Ca, kể cả icon mới. Quy tắc viền đen chỉ áp dụng cho chữ ghi mệnh giá tiền đi kèm icon.",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": true,
+  "active": true
+ },
+ {
+  "id": "ica-tien-te-chat-lieu-va-gia-tri",
+  "title": "I_Ca · Chất liệu, hình khối và giá trị của icon tiền tệ và phần thưởng",
+  "lesson": "Kim cương có các mặt phản quang lấp lánh. Vàng dùng chuyển sắc để gợi ánh kim. Với phần thưởng lớn, xếp nhiều đồng vàng thành các chồng có lớp trước sau rõ, vẫn đọc được cả cụm khi thu nhỏ và cảm nhận được giá trị quà lớn so với một đồng đơn. Vỏ sò có dáng và gân đặc trưng, màu chuyển mượt theo khối, gợi chất liệu của vỏ sò biển.\nNăm ví dụ chưa đạt về độ hoàn thiện gồm hai cụm vàng, xô vàng, rương mở và rương đóng. So với mẫu cụm vàng đã chọn, các chi tiết và hình khối trong năm ảnh này chưa đủ rõ, chưa thể hiện được vẻ dễ thương của game cartoon casual mobile. Khi review, phân biệt việc nhận ra vật thể với độ rõ của từng khối và các chi tiết đặc trưng khi thu nhỏ.\nKhi dựng các cụm vàng và kim cương, dùng download.png và kim_cuong.png làm tham khảo cấu trúc. Vàng có cỏ bốn lá hình tim và cuống, kim cương mặt cắt lớn hồng tím với chóp xanh ngọc. Dựng nhiều góc để hiểu khối trước khi render. Giữ góc camera và ánh sáng chung từ trên trái, thay đổi hướng nghiêng, mặt lộ và độ chồng của từng đồng, từng viên theo điểm tựa. Tránh dựng tất cả thẳng đứng, cùng góc hoặc xếp đều nhau.\nGiữ cách xếp xu tự nhiên của bản Vang-roi.png. Với các vật chứa phần thưởng, đặc biệt là rương, tiết chế vân gỗ và phản chiếu kim loại để giữ chất cartoon 2D. Ưu tiên mảng màu lớn rõ khối, tránh tả vật liệu quá thật.\nGiữ đúng cấu trúc của từng viên theo kim_cuong.png, kể cả viên nằm nghiêng hoặc bị che một phần trong cụm. Các viên có thể nằm chồng tự nhiên theo nhiều hướng.\nKiểm tra cả mặt cắt và phối cảnh. Cho người dùng xem từng góc của một viên trước khi ghép cụm.",
+  "scope": "Icon tiền tệ và phần thưởng I_Ca. Áp dụng từng ví dụ cho đúng vật thể. Các mẫu cụm vàng, xô vàng và rương cần tránh chỉ minh họa mức độ hoàn thiện của những bản đã gửi.",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "icon",
+   "economy",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-nut-ui-do-day-va-nhan-dien",
+  "title": "I_Ca · Tham khảo độ nổi, màu và dáng nút",
+  "lesson": "Giữ độ dày khối đủ rõ để người chơi nhìn vào nhận ra ngay vùng có thể bấm. Ưu tiên hình đơn giản, góc bo tròn mạnh, màu sắc tươi sáng dễ nhìn, hợp game casual mobile. Các nút giá, Nấu nhanh, đóng, cộng, Trùng sinh và x2 được đánh giá tốt ở những điểm này. Theo Art Lead, các nút trên chưa đồng bộ về render. Đánh giá riêng khả năng nhận ra nút và độ đồng bộ giữa các nút. Không suy ra cả bộ đã đạt hoặc lấy cách render của một nút làm chuẩn chung.",
+  "scope": "Chỉ tham khảo cách thể hiện từng nút tương tác trong UI game I_Ca. Bộ ví dụ này chưa đồng bộ về render và chưa được chọn làm chuẩn render chung.",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp"
+  ],
+  "criteria": [
+   "shape",
+   "render",
+   "layout",
+   "economy",
+   "interaction",
+   "event",
+   "contrast",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": true,
+  "active": true
+ },
+ {
+  "id": "ica-danh-sach-shop-danh-vong",
+  "title": "Thẻ danh sách · Chữ tách khỏi nền, hình không bị chữ che, trang trí đúng chủ đề",
+  "lesson": "Với thẻ danh sách có hình và chữ:\n- Tiêu đề không che nhiều nhân vật hoặc chi tiết giúp nhận ra nội dung thẻ.\n- Chữ cùng tông nền (hồng trên hồng, cam trên cam) cần chênh lệch sáng tối đủ rõ. Kiểm cả viền và khối chữ.\n- Tách vùng hình với vùng tên, chỉ số, thời hạn để không che nhau. Xem phân bố màu cả màn.\n- Nền gần trắng lặp trên nhiều thẻ gây chói. Giảm chói và giữ chủ thể nổi.\n- Trang trí đầu khu vực phải đúng tinh thần chủ đề của khu đó.\nVí dụ gốc: Shop Danh Vọng có mái hiên sọc cam trắng gợi quầy đồ ăn vặt, lệch với chủ đề danh vọng và vẻ ngầu của nhân vật.",
+  "scope": "Thẻ danh sách trong UI (minigame, shop, danh sách nhân vật hoặc vật phẩm). Ví dụ gốc: thẻ Máy Gắp Thú, Quả Cầu Tiên Tri, Shop Danh Vọng.",
+  "kinds": [
+   "Font / Text",
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp"
+  ],
+  "criteria": [
+   "layout",
+   "economy",
+   "event",
+   "contrast",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-event-ho-boi-cartoon-va-phan-thuong",
+  "title": "Màn sự kiện · Cartoon 2D rõ khối, phần thưởng chính là điểm nhấn",
+  "lesson": "Với màn sự kiện casual mobile:\n- Hình dáng cách điệu, có độ dày. Làm rõ khối qua ánh sáng và bóng đổ.\n- Chất liệu trong trẻo (như mặt nước) để cảnh hấp dẫn.\n- Phần thưởng chính là điểm nhấn: gom lại, nổi rõ, không đặt rời rạc. Xem cả bàn để người chơi nhận ra thưởng chính.\nVí dụ gốc: hồ bơi I_Ca thiếu cách điệu, thiếu độ dày; các giải tiền vàng đặt rời rạc.",
+  "scope": "Màn sự kiện có cảnh nền và giải thưởng. Xem trong toàn cảnh bàn chơi. Ví dụ gốc: sự kiện hồ bơi I_Ca.",
+  "kinds": [
+   "Background",
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "layout",
+   "economy",
+   "event",
+   "contrast",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-popup-tranh-nen-den-dac",
+  "title": "I_Ca · Tránh nền đen đặc trên khung thông tin và popup",
+  "lesson": "Tránh dùng mảng đen đặc hoặc gần đen trên diện rộng làm nền khung nội dung. Ở màn Đèn Thần, khung “Nhận 2-3 loại vật phẩm” tạo cảm giác như một lỗ tối giữa bảng màu tươi sáng, làm mất độ trong trẻo và nét dễ thương. Khi review, xem màu nền khung trong tổng thể màn hình và giữ độ tương phản đủ để đọc chữ, nhận ra phần thưởng.",
+  "scope": "Bề mặt chứa nội dung popup và khung thông tin trong UI game casual mobile 2D dễ thương, ví dụ khung xem trước phần thưởng Đèn Thần. Tách riêng với lớp phủ sau popup và nền của icon.",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp"
+  ],
+  "criteria": [
+   "economy",
+   "event",
+   "contrast",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-ui-can-le-hinh-chinh-noi-dung-phu",
+  "title": "I_Ca · Căn lề và phân cấp hình chính, nội dung phụ",
+  "lesson": "Giữ bố cục tổng thể cân đối, trong đó hình ảnh là điểm nhìn chính. Chữ và thông tin phụ hỗ trợ người chơi hiểu hình. Khi xem toàn màn, kiểm tra cách đặt chữ, căn lề và khoảng cách giữa các nhóm để thấy rõ thứ tự chính phụ. Sáu ví dụ tốt về bố cục gồm Tiệm phở Sao Vàng, thông báo cập nhật Tượng Thần Biển, hai trạng thái có và chưa có thuộc tính của Tượng Thần Biển, Cống hiến Làng Chài và Ưu đãi hội viên. Đánh giá tốt về bố cục vẫn giữ nguyên các nhận xét riêng về lớp phủ và nút bấm.",
+  "scope": "Bố cục chữ và hình trên UI game I_Ca có hình ảnh làm trọng tâm. Chỉ tham khảo cách căn lề, sắp xếp và phân cấp trong sáu ảnh. Các tiêu chí khác đánh giá riêng.",
+  "kinds": [
+   "Font / Text",
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp"
+  ],
+  "criteria": [
+   "layout"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-nhan-vat-cach-dieu-dang-va-khoi",
+  "title": "I_Ca · Cách điệu dáng và chuyển khối nhân vật",
+  "lesson": "Ưu tiên cách điệu để hình dáng đặc trưng của từng nhân vật gây ấn tượng. Giữ các khối rõ ràng với chuyển sáng tối mềm mại. Năm ví dụ tốt ở những điểm này gồm đốm lửa, đầu bếp, tượng Thần Biển, rồng con và tượng tiên cá ngọc bích. Khi rà cả bộ, đánh giá độ đồng bộ giữa các nhân vật riêng với chất lượng tạo hình từng mẫu. Năm ảnh này chưa thể hiện sự đồng bộ của cả bộ.\nArt Bible I_Ca · Character có hai dòng. Dòng 1 – Nhân vật trang trí theo phong cách cartoon 2D, cách điệu mạnh, dễ thương, vui vẻ, màu sắc tươi sáng. Có thể gợi cảm nhẹ tùy nhân vật. Tám ảnh tượng Thần Biển, nàng tiên cá ở sảnh, tiên cá vàng, đốm lửa và cá nóc ở Nóc Index, Lật Cá đều là các biến thể trong cùng phong cách cartoon 2D. Khác biệt giữa các biến thể tự nó chưa đủ để kết luận lệch phong cách. \nDòng 2 – Gun Skin là nhân vật thay vị trí súng trong màn bắn cá. Áp dụng Skill_Character (review-character) theo vai trò này. Xét nhận diện và cá tính ở góc nhìn từ trên cao, dáng và động tác, màu và hình khối. Khi đủ ba cấp, so riêng Lv1 → Lv2 và Lv2 → Lv3. Dùng vai trò trong game để phân biệt Gun Skin với nhân vật trang trí.",
+  "scope": "Nhân vật I_Ca. Năm ví dụ đầu minh họa dáng và chuyển khối. Tám ảnh dòng 1 minh họa các biến thể cartoon 2D trang trí. Dòng 2 dùng Skill_Character cho Gun Skin. Chỉ áp dụng quy chuẩn riêng của từng dòng khi xác định được vai trò.",
+  "kinds": [
+   "Nhân vật"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "detail",
+   "render",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-sinh-vat-phong-cach-cu",
+  "title": "I_Ca · Ba ví dụ tạo hình sinh vật chưa hợp phong cách cartoon casual",
+  "lesson": "Ba ảnh chim lửa, rồng vàng và thú trắng có quầng xanh được Art Lead nhận xét là trông cũ và chưa phù hợp với phong cách cartoon casual mobile của I_Ca. Dùng để đối chiếu cách thể hiện khi xem bản sửa. Nhận xét về phong cách của các bản này không loại trừ chủ đề hay loài nhân vật.",
+  "scope": "Cách thể hiện sinh vật trong ảnh nhân vật hoặc icon I_Ca. Chỉ áp dụng nhận xét này cho ba phiên bản đã gửi và những bản có cách thể hiện tương tự.",
+  "kinds": [
+   "Nhân vật",
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "icon"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-ra-soat-doc-lap",
+  "title": "I_Ca · Từ ví dụ đến phát hiện mới",
+  "lesson": "Dùng các nhận xét của Art Lead để rút ra quy tắc có thể kiểm chứng trên trường hợp khác. Khi rà hàng loạt, tìm lỗi mới trên toàn bộ tư liệu, loại những vấn đề đã được nêu trên chính các mẫu dạy tool và những bản cắt trùng vấn đề. Không coi một mẫu đã được góp ý là phát hiện mới.",
+  "scope": "Rà soát đồng bộ theo lô trong I_Ca. Phân biệt dữ liệu hướng dẫn với kết quả rà soát.",
+  "kinds": [
+   "Nhân vật",
+   "Vật thể",
+   "Icon",
+   "Background",
+   "Art Effect",
+   "Font / Text",
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "detail",
+   "render",
+   "icon",
+   "layout",
+   "economy",
+   "interaction",
+   "event",
+   "contrast",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "45e7dac8-c646-4135-8740-a07cec1e6348",
+  "title": "I_Ca · Căn lề và bo góc cho các khung lồng nhau",
+  "lesson": "Khi ảnh hoặc khung nội dung nằm trong một thẻ bo góc, ưu tiên căn lề đều và giảm độ bo của góc trong so với góc ngoài. Xem khoảng hở ở cả cạnh thẳng và góc cong để hai đường bo ăn khớp. Cặp 30 px và 15 px là ví dụ trong ảnh tham khảo.",
+  "scope": "UI game I_Ca có các khung lồng nhau, ở những góc mà hai mép chạy song song.",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp"
+  ],
+  "criteria": [
+   "layout"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "dae9a675-ee5b-4513-8f81-50ecee3293e6",
+  "title": "Thẻ vật phẩm trong lưới · Góc bo, chú thích, khoảng cách, chữ số lượng",
+  "lesson": "Với thẻ vật phẩm trong lưới:\n- Góc bo mềm theo cùng một đường cong. Soi chỗ hai cạnh nối nhau, tìm góc vuông cứng, đoạn vát thẳng, chỗ gãy.\n- Chú thích hiện khi chạm được phủ một phần hình vật phẩm, nhưng giới hạn phần bị che, giữ chữ cân trong nền, căn mép theo đường gióng sẵn. Xét phần bị che và độ ngay hàng trước khi kết luận lỗi chồng lấn.\n- Thẻ có tên, hình, số lượng: căn cả ba vùng cùng nhau. Đưa hình gần tên khi cần chừa chỗ cho số lượng ở đáy.\n- Chữ số lượng đủ tương phản với nền ngay sau nó ở cỡ hiển thị trong game.\n- Vị trí số lượng (giữa dải đáy hay góc phải) chưa chốt cho cả bộ.\nVí dụ gốc: TD01, thẻ Mảnh Túi Mù có chữ \"x3\" trắng trên ô số lượng sáng.",
+  "scope": "Lưới thẻ vật phẩm trong UI (túi đồ, kho). Ví dụ gốc: Túi đồ TD01 (Bomb, Mảnh Túi Mù, Thẻ giảm giá VIP). Chưa chốt vị trí số lượng cho cả bộ.",
+  "kinds": [
+   "UI thuần"
+  ],
+  "criteria": [
+   "layout",
+   "interaction",
+   "contrast"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "633b956e-33e0-4b28-b5a6-2ec9efa44f27",
+  "title": "I_Ca · Hướng sáng và hướng xoay của item, icon",
+  "lesson": "Dùng chung hướng sáng chính từ góc trên trái xuống dưới phải cho icon và item I_Ca. Khi render lại, giữ ý tưởng gốc, chọn góc theo từng art gốc. Có nhóm cùng nghiêng một hướng, có nhóm phải giữ chính diện để đọc đúng hình. Trong cụm vàng và kim cương, các phần tử có thể nghiêng khác nhau theo điểm tựa. Đồng bộ màu theo nhóm vật liệu và dùng chung cách xử lý Stroke, Inner Shadow và Drop Shadow theo fx_ref_icon.psd trên cả bộ. Trong Túi đồ, Mảnh Túi Mù màu vàng xoay cùng chiều với đồng hồ cát Lâu Hơn. Điểm sáng trên chóp Bomb và Siêu Bomb ở phía trên trái.",
+  "scope": "Toàn bộ item và icon của I_Ca, kể cả vật phẩm dùng lại ở nhiều màn. Áp dụng cho Vật thể khi đó là item. So hướng xoay theo nhóm vật phẩm.",
+  "kinds": [
+   "Vật thể",
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": true,
+  "active": true
+ },
+ {
+  "id": "df4444fb-bd1e-4bf1-8501-a61d3a1126f4",
+  "title": "I_Ca · Khung và hướng vật phẩm trong bộ icon buff",
+  "lesson": "Đặt Buff 25%, 50% và 100% trong khung đồng bộ với Lâu Hơn và Đạn Đôi. Trong TD01-Tui-do_update.png, Buff 100% đã có khung. Buff 25% và 50% cần bổ sung khung. Dùng cùng hướng cho vật phẩm trong khung và cùng nguồn sáng trên trái. Thay đổi hướng của đồng hồ cát nhằm đồng bộ hướng vật phẩm trong bộ.\nỞ bản thử Buff 100% trong TD01, đồng xu lớn hơn so với cụm số, nằm trên trục giữa của khung. Chữ 100% phủ phần dưới đồng xu và nằm gọn trong nền tím bo góc, viền vàng. Đây là ví dụ của riêng Buff 100%.",
+  "scope": "Bộ icon buff vật phẩm I_Ca ở Túi đồ và các màn dùng lại cùng bộ. Áp dụng quy ước khung theo nhóm.",
+  "kinds": [
+   "Icon",
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "shape",
+   "render",
+   "icon",
+   "layout"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-icon-fx-psd",
+  "title": "I_Ca · FX tham khảo cho icon",
+  "lesson": "Mẫu PSD/fx_ref_icon.psd, hình tròn xanh 213 px. Stroke ngoài 5 px cùng tông đậm. Inner Shadow sáng Screen 65% góc 130°, cách 3 px, cỡ 2 px và lớp hắt xanh Normal 50% góc −62°, cách 9 px, cỡ 7 px. Drop Shadow đen Normal 40%, góc 90°, cách 8 px, spread 100%, cỡ 5 px. Bóng đổ tách biệt với viền. Màu và thông số là của mẫu, chưa chốt áp dụng cứng cho mọi icon.",
+  "scope": "Tham khảo cách thể hiện FX của icon vật phẩm I_Ca trong đợt render lại.",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": false
+ },
+ {
+  "id": "ica-item-loai-tru-nhan-vat",
+  "title": "I_Ca · Tách nhân vật khỏi đợt render icon vật phẩm",
+  "lesson": "Giữ nguyên các ảnh Gun Skin và hình có thể là nhân vật, kể cả khi được xếp vào Icon trong Túi đồ. Không tạo lại các ảnh này trong đợt render vật phẩm. Ví dụ Mèo Chiêu Tài, Buffalo, Elsa và Zoro.",
+  "scope": "Đợt render lại icon và item I_Ca hiện tại.",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "icon"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-icon-thu-phong-cach-30",
+  "title": "I_Ca · Thử phong cách 2D theo mẫu cúp sao",
+  "lesson": "Bản phối thử 30% theo hai mẫu ở Style-30 chưa đạt về cách tả khối, ánh sáng, chất liệu và tương quan vùng sáng tối. Người dùng muốn dùng thêm năm mẫu ở work/Ica-Icon-Board/Render-04/Refs/1.jpg đến 5.jpg để sửa bộ 38 icon trước khi mở rộng. Giữ ý tưởng gốc, hướng sáng trên trái và chất cartoon 2D của I_Ca. Các mẫu là tài liệu tham khảo. Chưa duyệt bản mới.\nVòng 04 cần tách rõ vùng sáng tối, làm rõ ánh kim quý và tránh tông quá tối. Các mốc chỉnh theo từng bản thử gồm tăng sáng, độ bén kim loại quý và lấp lánh khoảng 20%, tăng ánh vàng của khung 30% rồi tăng độ tươi màu 20%, tăng lấp lánh ở sáu rương thêm 15%. Người dùng thấy bản rương chỉnh lấp lánh khá ổn. Các mức này chỉ áp dụng cho lượt chỉnh tương ứng.\nĐặt các icon kim cương cùng bảng art với những icon khác trong bộ để đối chiếu tổng thể.\nNgày 15/12/2026, người duyệt đánh giá bản 04 tổng hợp 38 icon vẫn chưa ổn và yêu cầu tạm dừng. Chưa chốt phong cách cho bộ này.\nVòng 05 · Người duyệt chọn cách render của ví đỏ x2 (work/vi-xu-x2/vi-xu-x2-v1.png) để áp dụng cho icon game I_Ca. Dùng ảnh này làm tham chiếu phong cách khi render lại. Chưa duyệt các ảnh đầu ra làm mẫu chuẩn.\nVòng 06 · Người duyệt nhận xét bản theo ví đỏ hơi lệch phong cách art 2D và muốn thử theo mẫu cúp sao (work/Ica-Icon-Board/Render-06/Mau-cup.jpg). Đối chiếu theo mẫu cúp ở lượt thử này. Chưa chốt phong cách chung.",
+  "scope": "Thử phong cách render icon I_Ca. Các góp ý vòng 03 và 04 áp dụng riêng cho bộ 38 icon. Giữ riêng nhân vật và Gun Skin trong đợt vật phẩm.",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-icon-doi-chieu-psd-style30",
+  "title": "I_Ca · Đối chiếu PSD Style-30 với ảnh render",
+  "lesson": "Người dùng nhận thấy PSD so sánh khác ảnh render sáu rương trong chat. Kiểm tra riêng ảnh 1:1, nền trong suốt và bản có FX. Với sáu rương, quầng màu ở bản xem trong chat nằm trong vùng trong suốt của PNG. File so sánh cũ thu icon xuống 213 px và thêm FX. Giữ riêng bản gốc khi đối chiếu.",
+  "scope": "Khi bàn giao icon Style-30, đặc biệt là bảng sáu rương.",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "render",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-icon-style-signature-12-refs",
+  "title": "I_Ca · Lấy concept từ icon gốc, học cách render từ 12 ảnh tham khảo",
+  "lesson": "Concept của từng icon phải lấy từ art gốc đúng mã trong game iCa. Khi render lại 38 icon, bắt đầu từ sprite gốc của iCa. Bộ 12 ảnh trong work/Ica-Icon-Board/Style-Signature/Refs chỉ dùng để học phong cách mỹ thuật và cách render. Không lấy concept vật phẩm từ ảnh tham khảo hoặc bản render thử. Người dùng đánh giá cách render ở lần thử 07 ổn, đồng thời yêu cầu giữ concept iCa và tuân thủ quy tắc đồng bộ đã có. Prompt ở work/Ica-Icon-Board/Style-Signature/iCa-Icon-Prompt.txt. Chưa duyệt các bản thử làm mẫu chuẩn.",
+  "scope": "Tạo và đối chiếu phong cách icon trong game I_Ca.",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-CH-07",
+  "title": "I_Ca · CH-07 · Phạm vi chấm",
+  "lesson": "Phạm vi chấm: chỉ đánh giá đồng bộ style art và đẹp/xấu theo chuẩn casual mobile game cartoon 2D. Không chấm lỗi kỹ thuật do cắt hoặc gắn vào game: độ nét, vỡ pixel, răng cưa, nền thừa, viền lạ, mảnh thừa, mép cắt. Lý do: art trong tool phần lớn được AI cắt từ game đang chạy, cỡ nhỏ do gắn vào game; bản PSD gốc của họa sĩ rất rõ nét.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Nhân vật",
+   "Vật thể",
+   "Icon",
+   "Background",
+   "Art Effect",
+   "Font / Text",
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp",
+   "Chưa phân loại"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "detail",
+   "render",
+   "icon",
+   "layout",
+   "economy",
+   "interaction",
+   "event",
+   "contrast",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": true,
+  "active": true
+ },
+ {
+  "id": "ica-rule-CH-09",
+  "title": "I_Ca · CH-09 · Ảnh chụp màn hình phải cắt viền đen thiết bị trước khi revie",
+  "lesson": "Ảnh chụp màn hình phải cắt viền đen thiết bị trước khi review hoặc đưa vào kho chuẩn.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Nhân vật",
+   "Vật thể",
+   "Icon",
+   "Background",
+   "Art Effect",
+   "Font / Text",
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp",
+   "Chưa phân loại"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "detail",
+   "render",
+   "icon",
+   "layout",
+   "economy",
+   "interaction",
+   "event",
+   "contrast",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": true,
+  "active": true
+ },
+ {
+  "id": "ica-rule-IC-02",
+  "title": "I_Ca · IC-02 · Màu tươi, trong, dễ thương",
+  "lesson": "Màu tươi, trong, dễ thương. Chuyển màu mềm nhưng vẫn phân sáng tối rõ để thấy khối.\nQuy tắc bổ sung (người duyệt ghi): - cùng hướng ánh sáng từ trên trái xuống dưới phải . - cùng hướng xoay gốc . - cùng style cách điệu shape.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-IC-06",
+  "title": "I_Ca · IC-06 · Concept lấy từ art gốc đúng mã trong game",
+  "lesson": "Concept lấy từ art gốc đúng mã trong game. Ảnh tham khảo chỉ để học render.\nQuy tắc bổ sung (người duyệt ghi): - lấy concept hiện tại trong game làm chuẩn. - không được thay đổi đặt điểm của concept gốc. - chỉ thay đổi khi concept gốc có các chi tiết sai về cấu trúc, giải phẩu hoặc sai phối cảnh.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-IC-07",
+  "title": "I_Ca · IC-07 · Vàng có chuyển sắc ánh kim",
+  "lesson": "Vàng có chuyển sắc ánh kim. Kim cương có mặt phản quang. Vỏ sò có dáng và gân đặc trưng, màu chuyển mượt theo khối.\nQuy tắc bổ sung (người duyệt ghi): các vật thể render phải giữ được tính chất đặt trưng của vật thể, tuy nhiên không được quá real, vẫn phải catoon 2d style casual.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-IC-08",
+  "title": "I_Ca · IC-08 · Cụm xu, kim cương",
+  "lesson": "Cụm xu, kim cương: xếp chồng có lớp trước sau, nghiêng khác nhau theo điểm tựa, không dựng thẳng đứng hay xếp đều. Rương: tiết chế vân gỗ và phản chiếu kim loại, ưu tiên mảng màu lớn.\nQuy tắc bổ sung (người duyệt ghi): các item được edit nằm xếp chồng lên nhau phải đúng cấu trúc của vật thể, cho dù là đặt ở nhiều góc khác nhau. - từ nằm chồng nên nhau thành từng cụm - cho tới những thành phần rãi rát xung quanh nhẹ, tạo cảm giác một cụm item chồng lên tự nhiên.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-IC-09",
+  "title": "I_Ca · IC-09 · Icon buff",
+  "lesson": "Icon buff: kiểm ý nghĩa hình chính và tương phản sáng tối giữa hình với nền ô. Buff 25%, 50%, 100% đặt trong khung đồng bộ với Lâu Hơn, Đạn Đôi. Ảnh trong khung cùng hướng và cùng nguồn sáng.\nQuy tắc bổ sung (người duyệt ghi): quy tắc chung là nền tối bà vật chủ ở trọng tâm sáng. - nền tối không có nghĩa là quá tối, vẫn tối nhưng không chạm tới màu đen. - phần shape chính bên trong rõ ràng, màu sáng, tạo độ rõ ràng và tương phản cho người xem .",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-IC-10",
+  "title": "I_Ca · IC-10 · Giữ riêng nhân vật và Gun Skin, kể cả khi nằm trong nhóm Ico",
+  "lesson": "Giữ riêng nhân vật và Gun Skin, kể cả khi nằm trong nhóm Icon (Mèo Chiêu Tài, Buffalo, Elsa, Zoro).\nQuy tắc bổ sung (người duyệt ghi): đúng rồi , dây là các nhân vật mang tính biểu tưởng riêng cho game.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-IC-11",
+  "title": "I_Ca · IC-11 · Mỗi nhóm icon (buff, ngọc, rương, tượng, tiền tệ) dùng một k",
+  "lesson": "Mỗi nhóm icon (buff, ngọc, rương, tượng, tiền tệ) dùng một khung và một cách viền. Hiện buff 25/50/100 là mảng tròn, dan_doi và hong_tam là khung vuông bo, exp không khung.\nQuy tắc bổ sung (người duyệt ghi): - xắp xếp sử dụng chung một loại viền + khung phù hợp. - tùy vào cấp độ từng level sẽ có màu sắc khác nhau - nhưng độ dày khối cách thể hiện tỷ lệ khoảng cách, góc bo phải giống nhau > tạo nên sự đồng bộ cao .",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-IC-12",
+  "title": "I_Ca · IC-12 · Các bản biến thể (x15, x2) xuất cùng cỡ với bản gốc",
+  "lesson": "Các bản biến thể (x15, x2) xuất cùng cỡ với bản gốc.\nQuy tắc bổ sung (người duyệt ghi): hiện tại các text này đang bị đè cào hình quá nhiều. - tôi muốn cách text dịch xuống 20 pixel - kiểu hơi len vào 1 phần trong khung và 1 phần loài ra ngoài - sau đó được canh giữa là xong . Nếu chưa hiểu có thể nói, tôi sẽ gửi ảnh minh họa .",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-IC-13",
+  "title": "I_Ca · IC-13 · Icon FX dạng đuôi, lửa vẫn theo ngôn ngữ cartoon",
+  "lesson": "Icon FX dạng đuôi, lửa vẫn theo ngôn ngữ cartoon: viền hoặc mảng màu rõ, không vẽ tay mờ. Ví dụ cần chỉnh: hinh_duoi_rong_lua/xanh/tim_hong, duoi_mua_lan.\nQuy tắc bổ sung (người duyệt ghi): duoi_mua_lan là cái tôi thấy không ổn nhất, vì phần đuôi đạn không biểu diễn được flow hướng tới của một FX.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-IC-14",
+  "title": "I_Ca · IC-14 · Ngọc, đá",
+  "lesson": "Ngọc, đá: tránh vân tối bẩn và nhiễu. Mặt cắt lớn, sáng tối theo từng mặt.\nQuy tắc bổ sung (người duyệt ghi): - xử lý các mảng màu sach sẽ , chuyển màu mượt đối với các icon Đá. - phần khung dày thêm x2. Không quá nhọn ở các góc bo, màu gold trong treo, cùng hướng ánh sáng với nhau - ánh sáng từ trên trái xuống dưới phải. - phần mảng sáng nhất của đá được phản chiếu ánh sáng nên sẽ có màu sáng rõ ràng - phản quang cũng phải đồng bộ 1 màu phản quang chung, kể là các viên đá có các mảng màu khác nhau.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-IC-15",
+  "title": "I_Ca · IC-15 · Dấu hiệu \"cũ\" cần đối chiếu",
+  "lesson": "Dấu hiệu \"cũ\" cần đối chiếu: nhiều chi tiết nhỏ, tông tối, quầng xanh quanh hình (gần ba ví dụ chim lửa, rồng vàng, thú trắng). Ví dụ cần xác nhận: phao_nhiem_vu, sung_vang_xem_truoc.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-IC-16",
+  "title": "I_Ca · IC-16 · Icon nền sáng/trắng (bông tuyết dong_bang) cần tách khối khỏ",
+  "lesson": "Icon nền sáng/trắng (bông tuyết dong_bang) cần tách khối khỏi nền ô khi thu nhỏ.\nQuy tắc bổ sung (người duyệt ghi): thêm nền tối lại, icon không caàn hiệu ứng glow ( phát sáng ) - xóa đi họa tiết nhỏ ở 4 góc.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-IC-17",
+  "title": "I_Ca · IC-17 · Luôn xem icon ở 40–64 px trên nền tối và nền sáng trước khi",
+  "lesson": "Luôn xem icon ở 40–64 px trên nền tối và nền sáng trước khi kết luận.\nQuy tắc bổ sung (người duyệt ghi): - ngoài ra còn thêm yếu tố shape của Icon phải được giản lượt. - vẫn nhìn và hiểu được khi zoom nhỏ.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-IC-18",
+  "title": "I_Ca · IC-18 · Bộ icon buff dùng khung nào làm chuẩn",
+  "lesson": "Bộ icon buff dùng khung nào làm chuẩn: vàng-xanh (như bộ tượng) hay xanh bo (như dan_doi)?\nQuy tắc bổ sung (người duyệt ghi): dùng xanh bo",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Icon"
+  ],
+  "criteria": [
+   "shape",
+   "detail",
+   "render",
+   "icon",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-NV-04",
+  "title": "I_Ca · NV-04 · Đánh giá độ đồng bộ cả bộ riêng với chất lượng từng mẫu",
+  "lesson": "Đánh giá độ đồng bộ cả bộ riêng với chất lượng từng mẫu.\nQuy tắc bổ sung (người duyệt ghi): Chấm hai phần riêng: (1) chất lượng từng mẫu; (2) độ đồng bộ của cả bộ khi đặt cạnh nhau. Không gộp thành một điểm.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Nhân vật"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "detail",
+   "render",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-NV-05",
+  "title": "I_Ca · NV-05 · Ba ví dụ sinh vật cũ (chim lửa, rồng vàng, thú trắng có quần",
+  "lesson": "Ba ví dụ sinh vật cũ (chim lửa, rồng vàng, thú trắng có quầng xanh) dùng để đối chiếu khi xem bản sửa. Không loại trừ chủ đề hay loài.\nQuy tắc bổ sung (người duyệt ghi): - shape bị không rõ ràng - nhìn xa thì có vẽ ra dáng phượng hoàng, rồng, cáo nhưng không thú vị, shape hơi bị real . - màu sắc hoặc điểm nhấn không có . - hồ ly 9 đuôi > không nhấn vào đuôi - phượng hoàng thì bị chung chung - móng rồng chưa được lịch, nhìn xa tưởng càng cua, độ uy nguy không có .",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Nhân vật"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "detail",
+   "render",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-NV-06",
+  "title": "I_Ca · NV-06 · Nhân vật trang trí (tuong_than_bien, sinh_vat_ben_tren, dau_",
+  "lesson": "Nhân vật trang trí (tuong_than_bien, sinh_vat_ben_tren, dau_bep) chấm style và đẹp/xấu như mọi nhân vật khác. Không chấm độ nét hay lỗi cắt (xem CH-07).",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Nhân vật"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "detail",
+   "render",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-NV-11",
+  "title": "I_Ca · NV-11 · (mới, thay NV-07) Art cắt từ màn hình game đang chạy chỉ chấ",
+  "lesson": "(mới, thay NV-07) Art cắt từ màn hình game đang chạy chỉ chấm style, không chấm độ nét (ví dụ ca_cam_alpha).",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Nhân vật"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "detail",
+   "render",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-NV-12",
+  "title": "I_Ca · NV-12 · (mới) Cá đang bơi mà vây và đuôi chạm hoặc chồng nhau là bìn",
+  "lesson": "(mới) Cá đang bơi mà vây và đuôi chạm hoặc chồng nhau là bình thường, không báo lỗi.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Nhân vật"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "detail",
+   "render",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-NV-08",
+  "title": "I_Ca · NV-08 · Tượng nhiều cấp",
+  "lesson": "Tượng nhiều cấp: ghi gợi ý \"giữ khuôn mặt và vương miện qua các cấp, nâng bằng chất liệu và bệ\" (theo tuong_cam). Chỉ coi là lỗi khi team chốt.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Nhân vật"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "detail",
+   "render",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-NV-09",
+  "title": "I_Ca · NV-09 · ngon_lua và dau_bep là mascot UI, không phải skin chơi được",
+  "lesson": "ngon_lua và dau_bep là mascot UI, không phải skin chơi được. rong_cam là Gun Skin và có góc nhìn từ trên xuống (top-down), nên áp dụng NV-03 cho rong_cam.\nQuy tắc bổ sung (người duyệt ghi): chỉ là masscot. - riêng rồng cam là Gun Skin đó, chắc bạn nhầm rồi, Rồng cam có góc top down view .",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Nhân vật"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "detail",
+   "render",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-NV-10",
+  "title": "I_Ca · NV-10 · Tượng Thần Biển có phải giữ nhận diện chibi qua Lv",
+  "lesson": "Tượng Thần Biển có phải giữ nhận diện chibi qua Lv.1→Lv.4 không, hay đổi dáng là chủ ý?\nQuy tắc bổ sung (người duyệt ghi): vừa chibi + đổi dáng . tuy nhiên chibi lúc lv thấp, càng lên cao thì càng phải trưởng thành nhưng có thể vẩn là anime, hoặc chibi kiểu lớn .",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Nhân vật"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "detail",
+   "render",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-UN-02",
+  "title": "I_Ca · UN-02 · Đánh giá riêng \"nhận ra nút\" và \"đồng bộ giữa các nút\"",
+  "lesson": "Đánh giá riêng \"nhận ra nút\" và \"đồng bộ giữa các nút\". Không lấy render của một nút làm chuẩn chung (Art Lead đã nêu các nút chưa đồng bộ render).\nQuy tắc bổ sung (người duyệt ghi): - nút thứ 1 - 2 không có độ dày khối - nút thứ 3 có độ dày khối - nút thứ 3 có vẽ khá ổn so với style các nút chức năng khác.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "render",
+   "layout",
+   "interaction",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-UN-03",
+  "title": "I_Ca · UN-03 · Cùng chức năng thì cùng một kiểu",
+  "lesson": "Cùng chức năng thì cùng một kiểu. Hiện nút đóng có ≥4 kiểu, \"Nạp Ngay\" có 3 bản, nút xanh lá có gel (nut_50) và neon phẳng (nut_nhan_qua_*).",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "render",
+   "layout",
+   "interaction",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-UN-04",
+  "title": "I_Ca · UN-04 · Mọi trạng thái của nút (thường, khóa, nhấn) cùng ngôn ngữ",
+  "lesson": "Mọi trạng thái của nút (thường, khóa, nhấn) cùng ngôn ngữ. Kiểm các nút xám/mờ (nut_qua_1, nut_tien_manh_tui) có đúng là trạng thái khóa không.\nQuy tắc bổ sung (người duyệt ghi): nut_tien_manh_tui đúng là trạng thái khóa. nút còn lại có vẽ là bị lỗi.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "render",
+   "layout",
+   "interaction",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-UN-05",
+  "title": "I_Ca · UN-05 · Chữ trên nút",
+  "lesson": "Chữ trên nút: tách rõ khỏi nền nút (xanh đậm trên xanh neon là ví dụ yếu). Viền đen cho chữ số mệnh giá là hợp lệ.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "render",
+   "layout",
+   "interaction",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-UN-06",
+  "title": "I_Ca · UN-06 · Mép nút sạch, không nhiễu hạt, không dải thừa (nut_menu có d",
+  "lesson": "Mép nút sạch, không nhiễu hạt, không dải thừa (nut_menu có dải đen, nut_x100 nhiễu).",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "render",
+   "layout",
+   "interaction",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-BN-05",
+  "title": "I_Ca · BN-05 · Tiêu đề màn cùng cấp dùng một kiểu chữ, hoặc ghi rõ ngoại lệ",
+  "lesson": "Tiêu đề màn cùng cấp dùng một kiểu chữ, hoặc ghi rõ ngoại lệ theo tính năng. Hiện có ≥7 kiểu (bong bóng xanh, giấy cam, gỗ tối, lửa, vàng viền đen, dải đỏ mỏng, băng xanh).\nQuy tắc bổ sung (người duyệt ghi): cái này khá đa dạng vì là nhiều họa sĩ khác nhau thực hiện . - tuy nhiện phần này cũng khá ổn chưa làm ảnh hưởng tới việc lệch style art .",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Font / Text",
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "layout",
+   "event",
+   "contrast",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-BN-07",
+  "title": "I_Ca · BN-07 · Không để chữ lộ từ lớp dưới (banner_dieu_kien lộ \"CẦU NGUYỆN",
+  "lesson": "Không để chữ lộ từ lớp dưới (banner_dieu_kien lộ \"CẦU NGUYỆN\"), không cắt chữ ở mép (banner_thong_bao).\nQuy tắc bổ sung (người duyệt ghi): khá đúng, có thể tăng độ tối của lớp phủ màu đen ở dưới - tuy nhiên khi muốn 1 popup đè lên trên cùng để hiện thông tin chú thích thì việc hiện ra lớp dưới là chuyện nhỏ.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Font / Text",
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "layout",
+   "event",
+   "contrast",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-TT-03",
+  "title": "I_Ca · TT-03 · Cùng cấp dùng một kiểu tab",
+  "lesson": "Cùng cấp dùng một kiểu tab. Hiện có ba: dẹt, viên thuốc, mỏng góc cạnh.\nQuy tắc bổ sung (người duyệt ghi): phần này cân thập trung vào độ rõ ràng của tab được chọn và tab không được chọn . - kiểu viên thuốc là do đang chọn tab ngoài cùng nhé, nếu vô tan giữa sẽ không còn viên thuốc nựa - kiểu cuối cùng có vẽ là một tính năng khác nên họa sĩ vẽ khác đi",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "render",
+   "layout",
+   "interaction"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-TT-04",
+  "title": "I_Ca · TT-04 · Tab đang chọn nhận ra được không chỉ bằng màu (viền, đậm hơn",
+  "lesson": "Tab đang chọn nhận ra được không chỉ bằng màu (viền, đậm hơn, hoặc dấu hiệu khác).",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "render",
+   "layout",
+   "interaction"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-TT-06",
+  "title": "I_Ca · TT-06 · Thanh tiến độ",
+  "lesson": "Thanh tiến độ: khung, nền, phần tô và số theo cùng ngôn ngữ. Màu phẳng neon hoặc đỏ rượu (thanh_tien_do_man_02, thanh_tien_te_man_31) nhìn như bản chưa hoàn thiện, cần xác nhận.\nQuy tắc bổ sung (người duyệt ghi): hoàn thiện rồi nhé: - thanh tiến độ 85/300 chỉ là tôi đang fake , nên phần độ dài sẽ là tùy ý, quang trọng là art tôi vẽ ra để gửi cho dev - sau đó dev sẽ gắn để thích hợp với con số tiến độ sau nhé.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "render",
+   "layout",
+   "interaction"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-OT-05",
+  "title": "I_Ca · OT-05 · Hình vật phẩm đủ lớn so với thẻ và layout gọn",
+  "lesson": "Hình vật phẩm đủ lớn so với thẻ và layout gọn. Ví dụ: thẻ slot_ngoc_* có viên ngọc chỉ khoảng 1/4 thẻ, layout hơi rối.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "detail",
+   "layout",
+   "economy"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-OT-06",
+  "title": "I_Ca · OT-06 · Trạng thái khóa hoặc mờ vẫn đọc được tên và chỉ số (slot_duo",
+  "lesson": "Trạng thái khóa hoặc mờ vẫn đọc được tên và chỉ số (slot_duoi_*, slot_ngoc_*, slot_canh_*).",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "detail",
+   "layout",
+   "economy"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-OT-07",
+  "title": "I_Ca · OT-07 · Banner/thẻ bị cắt mép do giới hạn slot hiển thị là bình thườ",
+  "lesson": "Banner/thẻ bị cắt mép do giới hạn slot hiển thị là bình thường (người chơi lướt để xem đủ). Không báo lỗi xuất file ở goi_1m, goi_450k_man_14, goi_60k_man_14, goi_200k chỉ vì bị che. Chỉ báo khi nút giá/nút hành động bị che trong file gốc.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "detail",
+   "layout",
+   "economy"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-OT-09",
+  "title": "I_Ca · OT-09 · Bốn họ thẻ (kem, xanh nhạt, nâu vàng ca-rô, vé nạp) là chủ ý",
+  "lesson": "Bốn họ thẻ (kem, xanh nhạt, nâu vàng ca-rô, vé nạp) là chủ ý theo chức năng phải không? Nếu có, ghi tên và vai trò từng họ.\nQuy tắc bổ sung (người duyệt ghi): - thẻ 1 là hiện slot Skin cá trong túi đồ - thẻ 2 là buff trong khi bắn cá - thẻ 3 là hiển thị SKin cánh hiểm - thẻ 4 là nằm trong Ui shop khác liên quan tới mua bán nạp tiền .",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật"
+  ],
+  "criteria": [
+   "detail",
+   "layout",
+   "economy"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-PP-05",
+  "title": "I_Ca · PP-05 · Popup cùng cấp dùng chung khung, nút đóng, vị trí tiêu đề",
+  "lesson": "Popup cùng cấp dùng chung khung, nút đóng, vị trí tiêu đề. \"Da\" UI khác nhau theo tính năng (xanh, gỗ nâu, tím) phải là chủ ý.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp"
+  ],
+  "criteria": [
+   "layout",
+   "contrast",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-PP-06",
+  "title": "I_Ca · PP-06 · Vùng nội dung trống không để tối đặc (popup_cap_nhat_man_10,",
+  "lesson": "Vùng nội dung trống không để tối đặc (popup_cap_nhat_man_10, panel_qua_moc_man_10).",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp"
+  ],
+  "criteria": [
+   "layout",
+   "contrast",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-PP-07",
+  "title": "I_Ca · PP-07 · Hội viên xanh, Làng Chài gỗ, Ưu đãi gỗ tối, Nạp tích lũy xan",
+  "lesson": "Hội viên xanh, Làng Chài gỗ, Ưu đãi gỗ tối, Nạp tích lũy xanh ngọc: giữ riêng theo tính năng hay đồng bộ một \"da\"?\nQuy tắc bổ sung (người duyệt ghi): khác giao diện nhé",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "UI thuần",
+   "UI có nhân vật",
+   "Gameplay hỗn hợp"
+  ],
+  "criteria": [
+   "layout",
+   "contrast",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-BG-04",
+  "title": "I_Ca · BG-04 · Nền không tranh chú ý với chủ thể và UI",
+  "lesson": "Nền không tranh chú ý với chủ thể và UI. Kiểm vùng ngay sau UI về độ sáng và tương phản.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Background"
+  ],
+  "criteria": [
+   "detail",
+   "render",
+   "contrast",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-BG-05",
+  "title": "I_Ca · BG-05 · Cùng một chương hoặc màn dùng cùng ngôn ngữ nền",
+  "lesson": "Cùng một chương hoặc màn dùng cùng ngôn ngữ nền. Chuẩn là cartoon sáng, nhưng vùng không nhận ánh sáng vẫn tối, và có vùng được làm tối để tôn nhân vật chính. Không kết luận \"lệch\" chỉ vì thấy tối; chỉ gọi lệch khi kiểu vẽ không còn là cartoon (ví dụ render kiểu ảnh AI: kien_truc_hanh_lang_*, ho_ca_ria_phai).",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Background"
+  ],
+  "criteria": [
+   "detail",
+   "render",
+   "contrast",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-FX-03",
+  "title": "I_Ca · FX-03 · FX không che silhouette hay chi tiết chính",
+  "lesson": "FX không che silhouette hay chi tiết chính. Kiểm ở 64 px.",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Art Effect"
+  ],
+  "criteria": [
+   "render",
+   "contrast",
+   "color"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-VT-04",
+  "title": "I_Ca · VT-04 · Vỏ sò",
+  "lesson": "Vỏ sò: dáng quạt chính diện (A) cho trang trí, dáng hơi nghiêng thấy độ dày (B) cho vật phẩm thu thập. Cả hai bo tròn, viền cùng tông.\nQuy tắc bổ sung (người duyệt ghi): tuy nhiên art này khá cũ và cần thay đổi, chưa cartoon lắm .",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Vật thể"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "render"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ },
+ {
+  "id": "ica-rule-VT-05",
+  "title": "I_Ca · VT-05 · Cùng loại vật liệu dùng cùng cách tả (mọi đồ vàng cùng chuyể",
+  "lesson": "Cùng loại vật liệu dùng cùng cách tả (mọi đồ vàng cùng chuyển sắc ánh kim).",
+  "scope": "Quy tắc đã duyệt 20/12/2026. Chỉ chấm style và đẹp/xấu, không chấm lỗi cắt hoặc gắn game (CH-07).",
+  "kinds": [
+   "Vật thể"
+  ],
+  "criteria": [
+   "shape",
+   "perspective",
+   "render"
+  ],
+  "screen": "",
+  "projectWide": false,
+  "active": true
+ }
+]
