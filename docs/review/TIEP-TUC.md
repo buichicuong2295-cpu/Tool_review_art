@@ -2,7 +2,7 @@
 
 1. `git clone https://github.com/buichicuong2295-cpu/Tool_review_art`, rồi `npm install`.
 2. Chạy Art Studio: `npm run local` (cổng 3000).
-3. Cửa sổ khác: `node tools/import-knowledge.mjs` để nạp 81 mục kinh nghiệm review (gồm 46 quy tắc `ica-rule-*` đã chốt).
+3. Cửa sổ khác: `node tools/import-knowledge.mjs` để nạp 80 mục kinh nghiệm review (gồm 46 quy tắc `ica-rule-*` đã chốt).
 4. Quy tắc đã chốt đọc ở `skill-review-da-chot.md`. Phạm vi chấm: chỉ style và đẹp/xấu cho casual mobile (CH-07).
 
 ## Việc còn lại
